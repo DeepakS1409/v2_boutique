@@ -1,0 +1,211 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Badge, Button, Divider } from '@/components/ui';
+import {
+  cancelCustomerOrder,
+  fetchCustomerOrders,
+  type CustomerOrder,
+  type PaymentStatus,
+} from '@/services/orderService';
+
+function formatPaymentStatus(status: PaymentStatus): string {
+  switch (status) {
+    case 'paid':
+      return 'Paid';
+    case 'cod_pending':
+      return 'Pay on Delivery';
+    case 'failed':
+      return 'Payment Failed';
+    case 'refunded':
+      return 'Refunded';
+    default:
+      return 'Payment Pending';
+  }
+}
+
+export function OrdersSection() {
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  const loadOrders = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await fetchCustomerOrders();
+      setOrders(list);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load orders.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadOrders();
+  }, []);
+
+  const formatMoney = (amount: number) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0,
+    }).format(amount);
+
+  const handleCancel = async (orderId: string) => {
+    setCancellingId(orderId);
+    setError('');
+    try {
+      await cancelCustomerOrder(orderId);
+      await loadOrders();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not cancel this order.');
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
+  if (loading) {
+    return <p className="type-body-sm text-secondary">Loading your orders...</p>;
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <div>
+        <h2 className="type-h2">My Orders</h2>
+        <p className="type-body-sm text-secondary">
+          Track your purchases and view delivery details.
+        </p>
+      </div>
+
+      {error && (
+        <div className="v2-auth-alert v2-auth-alert--error" role="alert">
+          {error}
+        </div>
+      )}
+
+      {orders.length === 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <p className="type-body-sm text-secondary">
+            You have not placed any orders yet.
+          </p>
+          <div>
+            <Link to="/collections">
+              <Button variant="outline" size="md">
+                Browse Outfits
+              </Button>
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+          {orders.map((order) => {
+            const canCancel =
+              order.orderStatus === 'pending' || order.orderStatus === 'confirmed';
+            return (
+              <article
+                key={order.id}
+                style={{
+                  backgroundColor: 'var(--color-bg-secondary)',
+                  border: '1px solid var(--color-border-default)',
+                  padding: 'var(--space-5)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-4)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-3)',
+                  }}
+                >
+                  <div>
+                    <strong className="type-h4">{order.orderNumber}</strong>
+                    <p className="type-caption text-muted">
+                      Placed on {new Date(order.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    <Badge variant="accent">Order: {order.orderStatus}</Badge>
+                    <Badge variant="outline">{formatPaymentStatus(order.paymentStatus)}</Badge>
+                  </div>
+                </div>
+
+                <Divider />
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                  {order.items.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '3.5rem 1fr auto',
+                        gap: 'var(--space-3)',
+                        alignItems: 'center',
+                      }}
+                    >
+                      {item.productImageSnapshot ? (
+                        <img
+                          src={item.productImageSnapshot}
+                          alt={item.productNameSnapshot}
+                          style={{ width: '3.5rem', height: '4.5rem', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <div style={{ width: '3.5rem', height: '4.5rem', backgroundColor: 'var(--color-bg-tertiary)' }} />
+                      )}
+                      <div>
+                        <p className="type-body-sm">{item.productNameSnapshot}</p>
+                        <p className="type-caption text-muted">
+                          Size: {item.selectedSize} · Colour: {item.selectedColour} · Qty:{' '}
+                          {item.quantity}
+                        </p>
+                      </div>
+                      <span className="type-body-sm">{formatMoney(item.lineTotal)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <Divider />
+
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-4)',
+                  }}
+                >
+                  <p className="type-caption text-secondary">
+                    Deliver to: {order.deliveryAddress.fullName}, {order.deliveryAddress.city} —{' '}
+                    {order.deliveryAddress.pinCode}
+                  </p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+                    <strong className="type-h4" style={{ color: 'var(--color-secondary)' }}>
+                      Total: {formatMoney(order.totalAmount)}
+                    </strong>
+                    {canCancel && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={cancellingId === order.id}
+                        onClick={() => void handleCancel(order.id)}
+                      >
+                        {cancellingId === order.id ? 'Cancelling...' : 'Cancel Order'}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Search, Shield, ShoppingBag, User, X } from 'lucide-react';
+import { Container } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
+import { useDevTestAuth } from '@/context/DevTestAuthContext';
+import './Header.css';
+
+const NAV_ITEMS = [
+  { label: 'Home', to: '/' },
+  { label: 'Collections', to: '/collections' },
+];
+
+export function Header() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { isAuthenticated: isDevAuthed, logout: devLogout } = useDevTestAuth();
+  const { totalItems, openCart } = useCart();
+
+  const handleDevLogout = () => {
+    setMobileOpen(false);
+    devLogout();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <>
+      <header className="v2-header">
+        <Container className="v2-header__inner">
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="v2-header__menu-btn"
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              {mobileOpen ? <X size={20} strokeWidth={1.5} /> : <Menu size={20} strokeWidth={1.5} />}
+            </button>
+
+            <nav aria-label="Primary navigation" className="v2-header__nav">
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    `v2-header__link ${isActive ? 'v2-header__link--active' : ''}`.trim()
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+
+          <Link to="/" className="v2-header__brand" onClick={() => setMobileOpen(false)}>
+            <span className="v2-header__wordmark">V2 BOUTIQUE</span>
+            <span className="v2-header__submark">Luxury Fashion</span>
+          </Link>
+
+          <div className="v2-header__actions">
+            <Link to="/collections" className="v2-header__icon-btn" aria-label="Search outfits">
+              <Search size={18} strokeWidth={1.5} />
+              <span className="v2-header__action-label type-overline">Search</span>
+            </Link>
+            <Link to="/admin/login" className="v2-header__icon-btn" aria-label="Admin Login">
+              <Shield size={17} strokeWidth={1.5} />
+              <span className="v2-header__action-label type-overline">Admin Login</span>
+            </Link>
+            {isDevAuthed ? (
+              <button
+                type="button"
+                className="v2-header__icon-btn"
+                aria-label="Log Out"
+                onClick={handleDevLogout}
+              >
+                <LogOut size={18} strokeWidth={1.5} />
+                <span className="v2-header__action-label type-overline">Log Out</span>
+              </button>
+            ) : (
+              <Link
+                to={user ? '/account' : '/login'}
+                className="v2-header__icon-btn"
+                aria-label={user ? 'My Account' : 'Log In'}
+              >
+                <User size={18} strokeWidth={1.5} />
+                <span className="v2-header__action-label type-overline">
+                  {user ? 'My Account' : 'Log In'}
+                </span>
+              </Link>
+            )}
+            <button
+              type="button"
+              className="v2-header__icon-btn"
+              aria-label={`Cart with ${totalItems} items`}
+              onClick={openCart}
+            >
+              <ShoppingBag size={18} strokeWidth={1.5} />
+              <span className="v2-header__action-label type-overline">
+                Cart ({totalItems})
+              </span>
+            </button>
+          </div>
+        </Container>
+      </header>
+
+      {mobileOpen && (
+        <div className="v2-mobile-drawer" role="dialog" aria-label="Mobile menu">
+          <Link
+            to="/"
+            className="v2-mobile-drawer__link"
+            onClick={() => setMobileOpen(false)}
+          >
+            Home
+          </Link>
+          <Link
+            to="/collections"
+            className="v2-mobile-drawer__link"
+            onClick={() => setMobileOpen(false)}
+          >
+            Collections
+          </Link>
+          <Link
+            to="/collections"
+            className="v2-mobile-drawer__link"
+            onClick={() => setMobileOpen(false)}
+          >
+            Search
+          </Link>
+          <button
+            type="button"
+            className="v2-mobile-drawer__link"
+            style={{ textAlign: 'left' }}
+            onClick={() => {
+              setMobileOpen(false);
+              openCart();
+            }}
+          >
+            Cart ({totalItems})
+          </button>
+          {isDevAuthed ? (
+            <button
+              type="button"
+              className="v2-mobile-drawer__link"
+              style={{ textAlign: 'left' }}
+              onClick={handleDevLogout}
+            >
+              Log Out
+            </button>
+          ) : (
+            <Link
+              to={user ? '/account' : '/login'}
+              className="v2-mobile-drawer__link"
+              onClick={() => setMobileOpen(false)}
+            >
+              {user ? 'My Account' : 'Log In'}
+            </Link>
+          )}
+          <Link
+            to="/admin/login"
+            className="v2-mobile-drawer__link"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-3)' }}
+            onClick={() => setMobileOpen(false)}
+          >
+            <Shield size={18} strokeWidth={1.5} />
+            <span>Admin Login</span>
+          </Link>
+        </div>
+      )}
+    </>
+  );
+}

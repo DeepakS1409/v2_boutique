@@ -1,0 +1,96 @@
+.v2-checkout-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+}
+
+.v2-checkout-step {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-caption);
+}
+
+.v2-checkout-step--active {
+  border-color: var(--color-primary);
+  background-color: var(--color-secondary-soft);
+  color: var(--color-secondary);
+}
+
+.v2-checkout-step--done {
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
+}
+
+.v2-checkout-layout {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: var(--space-10);
+  align-items: start;
+}
+
+.v2-checkout-panel {
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.v2-checkout-summary {
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-default);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-6));
+}
+
+.v2-checkout-summary__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.v2-payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-default);
+  cursor: pointer;
+}
+
+.v2-payment-option--active {
+  border-color: var(--color-primary);
+  background-color: var(--color-bg-hover);
+}
+
+.v2-payment-option input {
+  margin-top: 4px;
+  accent-color: var(--color-primary);
+}
+
+@media (max-width: 900px) {
+  .v2-checkout-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .v2-checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .v2-checkout-summary {
+    position: static;
+  }
+}

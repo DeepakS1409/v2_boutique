@@ -1,0 +1,30 @@
+.v2-section {
+  position: relative;
+}
+
+.v2-section--sm {
+  padding-block: var(--space-12);
+}
+
+.v2-section--md {
+  padding-block: clamp(3.5rem, 6vw, 5.5rem);
+}
+
+.v2-section--lg {
+  padding-block: clamp(4.5rem, 8vw, 7.5rem);
+}
+
+.v2-section--primary {
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
+
+.v2-section--secondary {
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.v2-section--dark {
+  background-color: var(--color-bg-dark);
+  color: var(--color-text-primary);
+}

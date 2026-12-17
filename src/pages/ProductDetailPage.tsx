@@ -1,0 +1,330 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { Badge, Button, Container, Divider, Section } from '@/components/ui';
+import { useCart } from '@/context/CartContext';
+import { useProducts } from '@/hooks/useProducts';
+import './ProductDetailPage.css';
+
+export function ProductDetailPage() {
+  const { slug } = useParams();
+  const { addItem, openCart } = useCart();
+  const { products } = useProducts();
+
+  const product = products.find((p) => p.slug === slug) ?? products[0];
+  const firstAvailableColour =
+    product.colours.find((c) => c.available)?.name ?? product.colours[0]?.name ?? 'Default';
+
+  const [activeImageIndex, setActiveImageIndex] = useState<0 | 1>(0);
+  const [selectedSize, setSelectedSize] = useState<string>('');
+  const [selectedColour, setSelectedColour] = useState<string>(firstAvailableColour);
+  const [quantity, setQuantity] = useState<number>(1);
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [addedNotice, setAddedNotice] = useState<boolean>(false);
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+    setSelectedSize('');
+    setSelectedColour(
+      product.colours.find((c) => c.available)?.name ?? product.colours[0]?.name ?? 'Default'
+    );
+    setQuantity(1);
+    setErrorMessage('');
+    setAddedNotice(false);
+  }, [product]);
+
+  const formatMoney = (amount: number) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: product.currency ?? 'USD',
+      maximumFractionDigits: 0,
+    }).format(amount);
+
+  const handleAddOrBuy = (mode: 'cart' | 'buy') => {
+    if (!product.inStock) {
+      setErrorMessage('This item is currently out of stock.');
+      return;
+    }
+    if (product.sizes.length > 0 && !selectedSize) {
+      setAddedNotice(false);
+      setErrorMessage('Please select a size.');
+      return;
+    }
+
+    setErrorMessage('');
+    addItem({
+      productId: product.id,
+      slug: product.slug,
+      name: product.name,
+      price: product.price,
+      image: product.images[0],
+      size: selectedSize || 'One Size',
+      colour: selectedColour,
+      quantity,
+    });
+
+    if (mode === 'buy') {
+      openCart();
+    } else {
+      setAddedNotice(true);
+    }
+  };
+
+  return (
+    <Section surface="primary" spacing="md">
+      <Container>
+        <Link
+          to="/collections"
+          className="type-overline text-secondary"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            minHeight: '2.75rem',
+            marginBottom: 'var(--space-6)',
+          }}
+        >
+          <ArrowLeft size={14} strokeWidth={1.5} />
+          <span>Back to Collection</span>
+        </Link>
+
+        <div className="v2-pdp-layout">
+          {/* Two-Photo Gallery */}
+          <div className="v2-pdp-gallery">
+            <div className="v2-pdp-main-frame">
+              {product.images.map((src, idx) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt={`${product.name} — Photo ${idx + 1}`}
+                  className={`v2-pdp-main-img ${activeImageIndex === idx ? 'v2-pdp-main-img--active' : ''}`.trim()}
+                />
+              ))}
+            </div>
+
+            <div className="v2-pdp-thumbs" role="group" aria-label="Product photos">
+              {product.images.map((src, idx) => {
+                const isCurrent = activeImageIndex === idx;
+                return (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setActiveImageIndex(idx as 0 | 1)}
+                    aria-pressed={isCurrent}
+                    className={`v2-pdp-thumb ${isCurrent ? 'v2-pdp-thumb--active' : ''}`.trim()}
+                  >
+                    <img src={src} alt={`${product.name} thumbnail ${idx + 1}`} />
+                    <div>
+                      <div className="type-overline" style={{ color: isCurrent ? 'var(--color-primary)' : 'var(--color-text-secondary)' }}>
+                        Photo {idx + 1} of 2
+                      </div>
+                      <div className="type-caption text-muted">
+                        {idx === 0 ? 'Front View' : 'Detail View'}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Product Details & Shopping Actions */}
+          <div className="v2-pdp-details">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+              {product.badge && <Badge variant="accent">{product.badge}</Badge>}
+              <span className="type-caption" style={{ color: product.inStock ? 'var(--color-success)' : 'var(--color-error)' }}>
+                {product.stockLabel}
+              </span>
+            </div>
+
+            <h1 className="type-display-lg">{product.name}</h1>
+
+            <div className="v2-pdp-price-row">
+              <span className="type-h2" style={{ color: 'var(--color-secondary)' }}>
+                {formatMoney(product.price)}
+              </span>
+              {product.originalPrice && (
+                <span className="type-body text-muted" style={{ textDecoration: 'line-through' }}>
+                  {formatMoney(product.originalPrice)}
+                </span>
+              )}
+              {product.discountPercent && (
+                <Badge variant="accent">Save {product.discountPercent}%</Badge>
+              )}
+            </div>
+
+            <p className="type-body text-secondary">{product.description}</p>
+            <p className="type-caption text-muted">{product.material}</p>
+
+            <Divider />
+
+            {/* Size Selection */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <span className="type-overline text-secondary">
+                1. Select Size {selectedSize ? `· ${selectedSize}` : ''}
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                {product.sizes.map((size) => {
+                  const active = size.label === selectedSize;
+                  return (
+                    <button
+                      key={size.label}
+                      type="button"
+                      disabled={!size.available}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelectedSize(size.label);
+                        setErrorMessage('');
+                        setAddedNotice(false);
+                      }}
+                      className={`v2-pdp-option-btn type-body-sm ${active ? 'v2-pdp-option-btn--active' : ''}`.trim()}
+                    >
+                      {size.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Colour Selection */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <span className="type-overline text-secondary">
+                2. Select Colour · {selectedColour}
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+                {product.colours.map((colour) => {
+                  const active = colour.name === selectedColour;
+                  return (
+                    <button
+                      key={colour.name}
+                      type="button"
+                      disabled={!colour.available}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelectedColour(colour.name);
+                        setAddedNotice(false);
+                      }}
+                      className="v2-pdp-option-btn type-body-sm"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 'var(--space-2)',
+                        borderColor: active ? 'var(--color-primary)' : undefined,
+                        backgroundColor: active ? 'var(--color-bg-hover)' : undefined,
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: '1rem',
+                          height: '1rem',
+                          borderRadius: '50%',
+                          backgroundColor: colour.hex,
+                          border: '1px solid var(--color-border-default)',
+                        }}
+                      />
+                      <span>{colour.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Quantity */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <span className="type-overline text-secondary">3. Quantity</span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="v2-pdp-option-btn"
+                  style={{ display: 'grid', placeItems: 'center', paddingInline: 0 }}
+                >
+                  <Minus size={14} />
+                </button>
+                <span
+                  className="type-body"
+                  style={{ minWidth: '2.5rem', textAlign: 'center' }}
+                  aria-live="polite"
+                >
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                  className="v2-pdp-option-btn"
+                  style={{ display: 'grid', placeItems: 'center', paddingInline: 0 }}
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
+            </div>
+
+            {errorMessage && (
+              <p
+                role="alert"
+                className="type-body-sm"
+                style={{
+                  color: 'var(--color-error)',
+                  backgroundColor: 'var(--color-error-bg)',
+                  padding: 'var(--space-3) var(--space-4)',
+                }}
+              >
+                {errorMessage}
+              </p>
+            )}
+
+            {addedNotice && (
+              <div
+                role="status"
+                className="type-body-sm"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 'var(--space-3)',
+                  color: 'var(--color-success)',
+                  backgroundColor: 'var(--color-success-bg)',
+                  padding: 'var(--space-3) var(--space-4)',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <Check size={16} />
+                  <span>Added to your cart.</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={openCart}
+                  className="type-overline"
+                  style={{ color: 'var(--color-primary)', textDecoration: 'underline' }}
+                >
+                  View Cart
+                </button>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+              <Button
+                variant="primary"
+                size="lg"
+                leftIcon={<ShoppingBag size={15} strokeWidth={1.5} />}
+                onClick={() => handleAddOrBuy('cart')}
+              >
+                Add to Cart
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => handleAddOrBuy('buy')}
+              >
+                Buy Now
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}

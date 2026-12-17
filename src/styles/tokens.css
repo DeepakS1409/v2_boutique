@@ -1,0 +1,152 @@
+/* ==========================================================================
+   V2 BOUTIQUE — MIDNIGHT ATELIER Design System Tokens
+   Deep luxury dark editorial fashion, antique gold, warm ivory typography.
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. COLOR PALETTE — MIDNIGHT ATELIER
+     ------------------------------------------------------------------------ */
+
+  /* Brand & Primary Action (Antique Gold) */
+  --color-primary: #c5a46d;           /* Antique Gold */
+  --color-primary-hover: #d8bc8b;     /* Champagne Gold */
+  --color-primary-contrast: #100e0d;  /* Deep Espresso text on gold */
+
+  /* Secondary & Accent */
+  --color-secondary: #d8bc8b;         /* Champagne Gold */
+  --color-secondary-hover: #c5a46d;   /* Antique Gold */
+  --color-secondary-soft: #2e241b;    /* Soft Gold-tinted dark surface */
+  --color-secondary-contrast: #f5f0e8;
+
+  /* Background & Surface Hierarchy */
+  --color-bg-primary: #100e0d;        /* Main Deep Espresso canvas */
+  --color-bg-secondary: #181412;      /* Secondary Editorial surface */
+  --color-bg-tertiary: #211b17;       /* Elevated / recessed surface */
+  --color-bg-elevated: #241e19;       /* Card & input surface */
+  --color-bg-hover: #30251c;          /* Interactive hover surface */
+  --color-bg-dark: #0a0908;           /* Deepest Noir footer surface */
+  --color-bg-overlay: rgba(10, 9, 8, 0.72);
+
+  /* Text Hierarchy */
+  --color-text-primary: #f5f0e8;      /* Warm Ivory primary text */
+  --color-text-secondary: #b8ada0;    /* Soft Taupe secondary text */
+  --color-text-muted: #8d8175;        /* Muted Stone captions */
+  --color-text-inverse: #100e0d;      /* Dark text on gold/light */
+  --color-text-inverse-muted: #b8ada0;
+
+  /* Borders & Hairlines */
+  --color-border-subtle: #2a221c;     /* Delicate dark hairline */
+  --color-border-default: #3a3028;    /* Standard card/input border */
+  --color-border-strong: #c5a46d;     /* Active / focus gold border */
+  --color-border-inverse: #3a3028;
+
+  /* Semantic Status Colors (tuned for dark luxury contrast) */
+  --color-success: #8cc4a2;
+  --color-success-bg: #18261e;
+  --color-warning: #e0b36a;
+  --color-warning-bg: #292014;
+  --color-error: #e58e85;
+  --color-error-bg: #2b1917;
+  --color-info: #8fb4cc;
+  --color-info-bg: #182229;
+
+  /* ------------------------------------------------------------------------
+     2. TYPOGRAPHY
+     ------------------------------------------------------------------------ */
+
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Fluid & Editorial Type Scale */
+  --text-display-2xl: clamp(3rem, 5.5vw, 5.25rem);    /* 48px -> 84px */
+  --text-display-xl: clamp(2.5rem, 4.2vw, 4rem);      /* 40px -> 64px */
+  --text-display-lg: clamp(2rem, 3vw, 3rem);          /* 32px -> 48px */
+  --text-h1: clamp(1.875rem, 2.5vw, 2.5rem);          /* 30px -> 40px */
+  --text-h2: clamp(1.5rem, 2vw, 2rem);                /* 24px -> 32px */
+  --text-h3: 1.375rem;                                /* 22px */
+  --text-h4: 1.125rem;                                /* 18px */
+  --text-body-lg: 1.0625rem;                          /* 17px */
+  --text-body: 0.9375rem;                             /* 15px */
+  --text-body-sm: 0.875rem;                           /* 14px */
+  --text-caption: 0.75rem;                            /* 12px */
+  --text-overline: 0.6875rem;                         /* 11px */
+
+  /* Font Weights */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Line Heights */
+  --leading-none: 1;
+  --leading-tight: 1.12;
+  --leading-snug: 1.28;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  /* Letter Spacing */
+  --tracking-tight: -0.025em;
+  --tracking-snug: -0.015em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.06em;
+  --tracking-wider: 0.14em;
+  --tracking-widest: 0.22em;
+
+  /* ------------------------------------------------------------------------
+     3. SPACING & LAYOUT
+     ------------------------------------------------------------------------ */
+
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+  --space-20: 5rem;     /* 80px */
+  --space-24: 6rem;     /* 96px */
+  --space-32: 8rem;     /* 128px */
+
+  --container-sm: 44rem;      /* 704px */
+  --container-md: 64rem;      /* 1024px */
+  --container-lg: 80rem;      /* 1280px */
+  --container-xl: 90rem;      /* 1440px */
+  --gutter-x: clamp(1.25rem, 4vw, 3.5rem);
+
+  --header-height: 4.75rem;   /* 76px */
+
+  /* ------------------------------------------------------------------------
+     4. RADII, SHADOWS & MOTION
+     ------------------------------------------------------------------------ */
+
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 9999px;
+
+  /* Natural dark boutique shadows */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.55);
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 180ms;
+  --duration-base: 300ms;
+  --duration-slow: 550ms;
+
+  /* Z-Index Scale */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-header: 40;
+  --z-overlay: 60;
+  --z-drawer: 80;
+  --z-modal: 100;
+}

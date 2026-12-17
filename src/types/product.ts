@@ -1,0 +1,36 @@
+export interface ProductSizeOption {
+  label: string;
+  available: boolean;
+}
+
+export interface ProductColourOption {
+  name: string;
+  hex: string;
+  available: boolean;
+}
+
+export interface ProductItem {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  price: number;
+  originalPrice?: number;
+  discountPercent?: number;
+  currency?: string;
+  /** Every product has exactly two photographs */
+  images: [string, string];
+  image: string;
+  secondaryImage: string;
+  badge?: string;
+  material?: string;
+  description: string;
+  stockQuantity: number;
+  inStock: boolean;
+  stockLabel: string;
+  sizes: ProductSizeOption[];
+  colours: ProductColourOption[];
+  tags?: string[];
+  createdAt: string;
+  featured?: boolean;
+}

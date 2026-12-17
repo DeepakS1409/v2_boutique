@@ -1,0 +1,21 @@
+.v2-container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--gutter-x);
+}
+
+.v2-container--sm {
+  max-width: var(--container-sm);
+}
+
+.v2-container--md {
+  max-width: var(--container-md);
+}
+
+.v2-container--lg {
+  max-width: var(--container-lg);
+}
+
+.v2-container--xl {
+  max-width: var(--container-xl);
+}

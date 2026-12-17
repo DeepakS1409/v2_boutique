@@ -1,0 +1,106 @@
+.v2-account-layout {
+  display: grid;
+  grid-template-columns: 16rem 1fr;
+  gap: var(--space-10);
+  align-items: start;
+}
+
+.v2-account-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  padding: var(--space-4);
+}
+
+.v2-account-nav__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.5rem var(--space-3);
+  text-align: left;
+  font-size: var(--text-body-sm);
+  color: var(--color-text-secondary);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--duration-fast) var(--ease-editorial),
+    color var(--duration-fast) var(--ease-editorial),
+    border-color var(--duration-fast) var(--ease-editorial);
+}
+
+.v2-account-nav__btn:hover {
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.v2-account-nav__btn--active {
+  background-color: var(--color-secondary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
+}
+
+.v2-account-panel {
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.v2-account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-5);
+}
+
+.v2-address-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-5);
+}
+
+.v2-address-card {
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-default);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.v2-address-card--default {
+  border-color: var(--color-primary);
+}
+
+.v2-address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+@media (max-width: 900px) {
+  .v2-account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .v2-account-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .v2-account-nav__btn {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
+  .v2-account-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
