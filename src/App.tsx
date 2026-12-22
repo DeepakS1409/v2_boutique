@@ -1,4 +1,5 @@
 import { RouterProvider } from 'react-router-dom';
+import { AdminAuthProvider } from '@/context/AdminAuthContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { DevAdminAuthProvider } from '@/context/DevAdminAuthContext';
@@ -10,9 +11,11 @@ export function App() {
     <DevAdminAuthProvider>
       <DevTestAuthProvider>
         <AuthProvider>
-          <CartProvider>
-            <RouterProvider router={router} />
-          </CartProvider>
+          <AdminAuthProvider>
+            <CartProvider>
+              <RouterProvider router={router} />
+            </CartProvider>
+          </AdminAuthProvider>
         </AuthProvider>
       </DevTestAuthProvider>
     </DevAdminAuthProvider>
