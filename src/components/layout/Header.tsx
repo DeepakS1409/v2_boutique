@@ -28,6 +28,11 @@ export function Header() {
   return (
     <>
       <header className="v2-header">
+        <div className="v2-announcement" role="region" aria-label="Boutique announcement">
+          <p className="v2-announcement__text">
+            Complimentary Delivery on Orders Over $1,500 · Autumn / Winter Atelier
+          </p>
+        </div>
         <Container className="v2-header__inner">
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <button
