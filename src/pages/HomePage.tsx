@@ -26,9 +26,12 @@ export function HomePage() {
     return (tagged.length > 0 ? tagged : products).slice(0, 4);
   }, [products]);
 
+  const leadArrival = newArrivals[0];
+  const secondaryArrivals = newArrivals.slice(1, 4);
+
   return (
     <>
-      {/* 1. Editorial Midnight Atelier Hero */}
+      {/* 1. Asymmetric Overlapping Editorial Hero */}
       <section className="v2-hero" aria-label="V2 Boutique Seasonal Introduction">
         <div className="v2-hero__content">
           <span className="type-overline v2-hero__overline">
@@ -64,20 +67,25 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="v2-hero__media">
-          <img
-            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1080&q=80"
-            alt="V2 Boutique Midnight Atelier editorial look"
-            className="v2-hero__img"
-          />
-          <div className="v2-hero__caption">
-            <span className="type-overline" style={{ color: 'var(--color-secondary)' }}>
-              Look 01 · Capsule 2026
-            </span>
-            <span className="type-caption text-secondary">
-              Double-Faced Cashmere &amp; Silk Tailoring
-            </span>
+        <div className="v2-hero__visual">
+          <div className="v2-hero__primary-frame">
+            <img
+              src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1080&q=80"
+              alt="V2 Boutique Midnight Atelier editorial look"
+              className="v2-hero__img"
+            />
           </div>
+
+          <div className="v2-hero__inset" aria-hidden="true">
+            <img
+              src="https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?auto=format&fit=crop&w=640&q=80"
+              alt=""
+            />
+          </div>
+
+          <p className="v2-hero__look-label">
+            Look 01 · Double-Faced Cashmere &amp; Silk Tailoring
+          </p>
         </div>
       </section>
 
@@ -86,8 +94,8 @@ export function HomePage() {
         <GarmentRail items={railItems} initialIndex={0} />
       </div>
 
-      {/* 3. Curated Collection Showcases */}
-      <Section surface="secondary" spacing="md">
+      {/* 3. Asymmetric Curated Capsule Spread */}
+      <Section surface="secondary" spacing="lg">
         <Container>
           <div className="v2-section-header">
             <div>
@@ -103,45 +111,50 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="v2-capsule-grid">
-            <Link to="/collections" className="v2-capsule-card">
-              <img
-                src="https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?auto=format&fit=crop&w=900&q=80"
-                alt="Winter Outerwear Capsule"
-                loading="lazy"
-                className="v2-capsule-card__img"
-              />
-              <div className="v2-capsule-card__overlay">
-                <span className="type-overline" style={{ color: 'var(--color-primary)' }}>
-                  Capsule 01
+          <div className="v2-capsule-spread">
+            <Link to="/collections" className="v2-capsule-feature">
+              <div className="v2-capsule-feature__media">
+                <img
+                  src="https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?auto=format&fit=crop&w=900&q=80"
+                  alt="Winter Outerwear Capsule"
+                  loading="lazy"
+                  className="v2-capsule-feature__img"
+                />
+                <span className="v2-capsule-feature__num" aria-hidden="true">
+                  01
                 </span>
+              </div>
+              <div className="v2-capsule-feature__meta">
                 <h3 className="type-display-lg">Architectural Outerwear</h3>
-                <p className="type-body-sm text-secondary">
-                  Virgin cashmere coats and water-repellent cotton twill trenches.
+                <p className="type-body text-secondary">
+                  Virgin cashmere coats and water-repellent cotton twill trenches tailored for soft
+                  structure.
                 </p>
-                <span className="v2-capsule-card__cta type-overline">
+                <span className="v2-capsule-feature__cta type-overline">
                   <span>Shop Outerwear</span>
                   <ArrowRight size={13} />
                 </span>
               </div>
             </Link>
 
-            <Link to="/collections" className="v2-capsule-card v2-capsule-card--tall">
-              <img
-                src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80"
-                alt="Evening Silk Capsule"
-                loading="lazy"
-                className="v2-capsule-card__img"
-              />
-              <div className="v2-capsule-card__overlay">
-                <span className="type-overline" style={{ color: 'var(--color-primary)' }}>
-                  Capsule 02
+            <Link to="/collections" className="v2-capsule-feature v2-capsule-feature--offset">
+              <div className="v2-capsule-feature__media">
+                <img
+                  src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80"
+                  alt="Evening Silk Capsule"
+                  loading="lazy"
+                  className="v2-capsule-feature__img"
+                />
+                <span className="v2-capsule-feature__num" aria-hidden="true">
+                  02
                 </span>
+              </div>
+              <div className="v2-capsule-feature__meta">
                 <h3 className="type-display-lg">Evening Silk</h3>
-                <p className="type-body-sm text-secondary">
-                  Bias-cut mulberry silk columns and draped shirting.
+                <p className="type-body text-secondary">
+                  Bias-cut mulberry silk columns and draped shirting designed to move effortlessly.
                 </p>
-                <span className="v2-capsule-card__cta type-overline">
+                <span className="v2-capsule-feature__cta type-overline">
                   <span>Shop Dresses &amp; Silk</span>
                   <ArrowRight size={13} />
                 </span>
@@ -151,7 +164,7 @@ export function HomePage() {
         </Container>
       </Section>
 
-      {/* 4. Featured Collection */}
+      {/* 4. Featured Collection — Staggered Magazine Rhythm */}
       <Section surface="primary" spacing="lg">
         <Container>
           <div className="v2-section-header">
@@ -168,7 +181,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="v2-product-grid">
+          <div className="v2-product-grid--staggered">
             {featuredItems.map((piece) => (
               <ProductCard key={piece.id} product={piece} />
             ))}
@@ -176,7 +189,7 @@ export function HomePage() {
         </Container>
       </Section>
 
-      {/* 5. New Arrivals */}
+      {/* 5. New Arrivals — Asymmetric Lead + Curated Strip */}
       <Section surface="secondary" spacing="lg">
         <Container>
           <div className="v2-section-header">
@@ -193,24 +206,41 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="v2-product-grid">
-            {newArrivals.map((piece) => (
-              <ProductCard key={piece.id} product={piece} />
-            ))}
+          <div className="v2-arrivals-layout">
+            {leadArrival && (
+              <div className="v2-arrivals-lead">
+                <ProductCard product={leadArrival} />
+              </div>
+            )}
+
+            <div className="v2-arrivals-strip">
+              {secondaryArrivals.map((piece) => (
+                <ProductCard key={piece.id} product={piece} />
+              ))}
+            </div>
           </div>
         </Container>
       </Section>
 
-      {/* 6. Brand Story */}
+      {/* 6. Brand Story — Overlapping Double-Image Composition */}
       <Section id="story" surface="primary" spacing="lg">
         <Container>
           <div className="v2-editorial-split">
-            <div className="v2-editorial-split__media">
-              <img
-                src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80"
-                alt="V2 Boutique natural fabrics and tailoring"
-                loading="lazy"
-              />
+            <div className="v2-story-collage">
+              <div className="v2-story-collage__primary">
+                <img
+                  src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80"
+                  alt="V2 Boutique natural fabrics and tailoring"
+                  loading="lazy"
+                />
+              </div>
+              <div className="v2-story-collage__inset" aria-hidden="true">
+                <img
+                  src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=640&q=80"
+                  alt=""
+                  loading="lazy"
+                />
+              </div>
             </div>
 
             <div className="v2-editorial-split__body">
