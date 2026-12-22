@@ -1,0 +1,34 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('customer_addresses', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('full_name');
+            $table->string('mobile_number', 20);
+            $table->string('house_flat');
+            $table->string('street');
+            $table->string('area');
+            $table->string('city');
+            $table->string('state');
+            $table->string('pin_code', 20);
+            $table->string('landmark')->nullable();
+            $table->boolean('is_default')->default(false);
+            $table->timestamps();
+
+            $table->index(['user_id', 'is_default']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('customer_addresses');
+    }
+};
