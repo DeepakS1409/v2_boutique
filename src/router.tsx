@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
-import { DevAdminProtectedRoute } from '@/components/admin/DevAdminProtectedRoute';
+import { AdminProtectedRoute } from '@/components/admin/AdminProtectedRoute';
 import { DevTestProtectedRoute } from '@/components/dev/DevTestProtectedRoute';
 import { MainLayout } from '@/components/layout';
 import { Container, Section } from '@/components/ui';
@@ -175,11 +175,11 @@ export const router = createBrowserRouter([
   {
     path: '/admin',
     element: (
-      <DevAdminProtectedRoute>
+      <AdminProtectedRoute>
         <Suspense fallback={<RouteFallback />}>
           <AdminLayout />
         </Suspense>
-      </DevAdminProtectedRoute>
+      </AdminProtectedRoute>
     ),
     children: [
       {

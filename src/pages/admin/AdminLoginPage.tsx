@@ -2,64 +2,66 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Shield, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Container, Divider, Input, Section } from '@/components/ui';
-import { useDevAdminAuth } from '@/context/DevAdminAuthContext';
+import { useAdminAuth } from '@/context/AdminAuthContext';
 import '../auth/AuthPage.css';
 
 export function AdminLoginPage() {
-  const { isEnabled, isAdminAuthenticated, loginAdmin } = useDevAdminAuth();
+  const { isAdmin, loading, isConfigured, loginAdmin } = useAdminAuth();
   const navigate = useNavigate();
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!import.meta.env.DEV || !isEnabled) {
-    return (
-      <Section surface="primary" spacing="lg">
-        <Container>
-          <div className="v2-auth-card" style={{ textAlign: 'center' }}>
-            <span className="type-overline text-accent">V2 BOUTIQUE</span>
-            <h1 className="type-h2">Admin Portal Unavailable</h1>
-            <p className="type-body-sm text-secondary">
-              The development demo admin login is disabled in production builds.
-            </p>
-            <Link to="/">
-              <Button variant="primary" size="md">
-                Back to Store
-              </Button>
-            </Link>
-          </div>
-        </Container>
-      </Section>
-    );
-  }
-
-  if (isAdminAuthenticated) {
+  if (!loading && isAdmin) {
     return <Navigate to="/admin" replace />;
   }
 
-  const runAdminLogin = (userVal: string, passVal: string) => {
+  const runAdminLogin = async (emailVal: string, passVal: string) => {
     setError('');
-    const result = loginAdmin(userVal, passVal);
-    if (!result.ok) {
-      setError(result.error ?? 'Username or password is incorrect. Please try again.');
+
+    if (!emailVal.trim()) {
+      setError('Please enter your admin email address.');
       return;
     }
-    navigate('/admin', { replace: true });
+    if (!passVal) {
+      setError('Please enter your password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await loginAdmin(emailVal.trim(), passVal);
+      navigate('/admin', { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not sign in. Please check your credentials and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    runAdminLogin(username, password);
+    await runAdminLogin(email, password);
   };
 
-  const handleAdminTestLogin = () => {
-    const testUser = (import.meta.env.VITE_DEV_ADMIN_USERNAME as string | undefined) ?? '';
+  const handleDevTestLogin = async () => {
+    if (!import.meta.env.DEV) return;
+    const testEmail = (import.meta.env.VITE_DEV_ADMIN_EMAIL as string | undefined) ?? '';
     const testPwd = (import.meta.env.VITE_DEV_ADMIN_PASSWORD as string | undefined) ?? '';
-    setUsername(testUser);
+    if (!testEmail || !testPwd) {
+      setError('Set VITE_DEV_ADMIN_EMAIL and VITE_DEV_ADMIN_PASSWORD in .env.development.local to use Admin Test Mode.');
+      return;
+    }
+    setEmail(testEmail);
     setPassword(testPwd);
-    runAdminLogin(testUser, testPwd);
+    await runAdminLogin(testEmail, testPwd);
   };
 
   return (
@@ -74,7 +76,7 @@ export function AdminLoginPage() {
               >
                 V2 BOUTIQUE
               </span>
-              <Badge variant="accent">Dev Demo Only</Badge>
+              <Badge variant="accent">Admin Access</Badge>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
@@ -83,52 +85,59 @@ export function AdminLoginPage() {
             </div>
 
             <p className="type-body-sm text-secondary">
-              Development-only demo authentication for previewing the admin dashboard. Not real
-              production security.
+              Sign in with your authorized V2 BOUTIQUE administrator account.
             </p>
           </div>
 
-          {/* Development-Only Admin Test Mode */}
-          <div
-            style={{
-              padding: 'var(--space-4)',
-              backgroundColor: 'var(--color-secondary-soft)',
-              border: '1px solid var(--color-primary)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--space-3)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-              <strong className="type-overline" style={{ color: 'var(--color-secondary)' }}>
-                ADMIN TEST MODE
-              </strong>
-              <Badge variant="outline">Dev Only</Badge>
+          {/* Strictly development-only test mode */}
+          {import.meta.env.DEV && (
+            <>
+              <div
+                style={{
+                  padding: 'var(--space-4)',
+                  backgroundColor: 'var(--color-secondary-soft)',
+                  border: '1px solid var(--color-primary)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-3)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                  <strong className="type-overline" style={{ color: 'var(--color-secondary)' }}>
+                    ADMIN TEST MODE
+                  </strong>
+                  <Badge variant="outline">Dev Only</Badge>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  disabled={submitting}
+                  leftIcon={<ShieldCheck size={16} />}
+                  onClick={() => void handleDevTestLogin()}
+                  style={{
+                    borderColor: 'var(--color-primary)',
+                    color: 'var(--color-secondary)',
+                  }}
+                >
+                  Continue with Admin Test Account
+                </Button>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                <Divider style={{ flex: 1 }} />
+                <span className="type-overline text-muted">OR</span>
+                <Divider style={{ flex: 1 }} />
+              </div>
+            </>
+          )}
+
+          {!isConfigured && (
+            <div className="v2-auth-alert v2-auth-alert--error" role="alert">
+              Supabase is not configured. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
             </div>
-            <p className="type-caption text-secondary">
-              One-tap demo access using the predefined development admin account.
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              fullWidth
-              leftIcon={<ShieldCheck size={16} />}
-              onClick={handleAdminTestLogin}
-              style={{
-                borderColor: 'var(--color-primary)',
-                color: 'var(--color-secondary)',
-              }}
-            >
-              Continue with Admin Test Account
-            </Button>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-            <Divider style={{ flex: 1 }} />
-            <span className="type-overline text-muted">OR</span>
-            <Divider style={{ flex: 1 }} />
-          </div>
+          )}
 
           {error && (
             <div className="v2-auth-alert v2-auth-alert--error" role="alert">
@@ -138,12 +147,12 @@ export function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="v2-auth-form" noValidate>
             <Input
-              label="Email / Username"
-              type="text"
-              autoComplete="username"
-              placeholder="Enter admin username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              label="Admin Email"
+              type="email"
+              autoComplete="email"
+              placeholder="admin@v2boutique.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
 
             <div className="v2-password-wrap">
@@ -155,7 +164,7 @@ export function AdminLoginPage() {
                   id="admin-login-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Enter admin password"
+                  placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="v2-field__input"
@@ -171,8 +180,14 @@ export function AdminLoginPage() {
               </div>
             </div>
 
-            <Button type="submit" variant="primary" size="lg" fullWidth>
-              Log In
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting || loading || !isConfigured}
+            >
+              {submitting ? 'Signing in...' : 'Sign In to Admin Portal'}
             </Button>
           </form>
 

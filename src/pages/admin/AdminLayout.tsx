@@ -13,9 +13,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Badge, Button, Container, Section } from '@/components/ui';
+import { Badge } from '@/components/ui';
+import { useAdminAuth } from '@/context/AdminAuthContext';
 import { AdminProvider } from '@/context/AdminContext';
-import { useDevAdminAuth } from '@/context/DevAdminAuthContext';
 import './AdminLayout.css';
 
 const ADMIN_LINKS = [
@@ -39,29 +39,10 @@ export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { logoutAdmin } = useDevAdminAuth();
+  const { adminUser, logoutAdmin } = useAdminAuth();
 
-  if (!import.meta.env.DEV) {
-    return (
-      <Section surface="primary" spacing="lg">
-        <Container size="sm" style={{ textAlign: 'center' }}>
-          <h1 className="type-display-lg">Admin Preview Unavailable</h1>
-          <p className="type-body text-secondary" style={{ marginBlock: 'var(--space-5)' }}>
-            The Phase 8 Admin Dashboard is a development-only preview and is disabled in
-            production builds.
-          </p>
-          <Link to="/">
-            <Button variant="primary" size="md">
-              Back to Store
-            </Button>
-          </Link>
-        </Container>
-      </Section>
-    );
-  }
-
-  const handleLogout = () => {
-    logoutAdmin();
+  const handleLogout = async () => {
+    await logoutAdmin();
     navigate('/admin/login', { replace: true });
   };
 
@@ -100,7 +81,7 @@ export function AdminLayout() {
                   </button>
                 )}
               </div>
-              <span className="type-caption text-muted">Admin Preview</span>
+              <span className="type-caption text-muted">Admin Portal</span>
             </div>
 
             <nav className="v2-admin-nav">
@@ -124,7 +105,15 @@ export function AdminLayout() {
             </nav>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--color-border-subtle)' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-1)',
+              paddingTop: 'var(--space-4)',
+              borderTop: '1px solid var(--color-border-subtle)',
+            }}
+          >
             <Link
               to="/"
               onClick={() => setSidebarOpen(false)}
@@ -136,7 +125,7 @@ export function AdminLayout() {
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => void handleLogout()}
               className="v2-admin-nav__link"
               style={{ color: 'var(--color-error)' }}
             >
@@ -158,13 +147,13 @@ export function AdminLayout() {
                 <Menu size={18} />
               </button>
               <h1 className="type-h2">{getPageTitle(pathname)}</h1>
-              <Badge variant="accent">Dev Preview · Sample Data</Badge>
+              <Badge variant="accent">Authorized Admin</Badge>
             </div>
 
             <div className="v2-admin-profile">
               <div style={{ textAlign: 'right' }}>
-                <div className="type-body-sm">Boutique Manager</div>
-                <div className="type-caption text-muted">Demo Profile</div>
+                <div className="type-body-sm">{adminUser?.email ?? 'Administrator'}</div>
+                <div className="type-caption text-muted">Midnight Atelier</div>
               </div>
               <div className="v2-admin-avatar" aria-hidden="true">
                 V2
