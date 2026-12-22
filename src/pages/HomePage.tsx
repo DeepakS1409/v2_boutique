@@ -76,13 +76,6 @@ export function HomePage() {
             />
           </div>
 
-          <div className="v2-hero__inset" aria-hidden="true">
-            <img
-              src="https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?auto=format&fit=crop&w=640&q=80"
-              alt=""
-            />
-          </div>
-
           <p className="v2-hero__look-label">
             Look 01 · Double-Faced Cashmere &amp; Silk Tailoring
           </p>
@@ -231,13 +224,6 @@ export function HomePage() {
                 <img
                   src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80"
                   alt="V2 Boutique natural fabrics and tailoring"
-                  loading="lazy"
-                />
-              </div>
-              <div className="v2-story-collage__inset" aria-hidden="true">
-                <img
-                  src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=640&q=80"
-                  alt=""
                   loading="lazy"
                 />
               </div>

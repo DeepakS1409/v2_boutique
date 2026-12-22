@@ -83,13 +83,13 @@
   color: var(--color-text-muted);
 }
 
-/* Primary + Overlapping Secondary Hero Imagery */
+/* Primary Hero Photography */
 .v2-hero__visual {
-  grid-column: 5 / 13;
+  grid-column: 6 / 13;
   grid-row: 1;
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
   padding-right: var(--gutter-x);
 }
 
@@ -97,8 +97,7 @@
   position: relative;
   aspect-ratio: 4 / 5;
   max-height: 78dvh;
-  margin-left: auto;
-  width: 84%;
+  width: 100%;
   overflow: hidden;
   background-color: var(--color-bg-secondary);
 }
@@ -108,8 +107,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(16, 14, 13, 0.72) 0%, rgba(16, 14, 13, 0.15) 40%, rgba(16, 14, 13, 0) 70%),
-    linear-gradient(0deg, rgba(16, 14, 13, 0.45) 0%, rgba(16, 14, 13, 0) 35%);
+    linear-gradient(90deg, rgba(16, 14, 13, 0.65) 0%, rgba(16, 14, 13, 0.12) 38%, rgba(16, 14, 13, 0) 68%),
+    linear-gradient(0deg, rgba(16, 14, 13, 0.4) 0%, rgba(16, 14, 13, 0) 32%);
   pointer-events: none;
 }
 
@@ -123,24 +122,6 @@
 
 .v2-hero:hover .v2-hero__img {
   transform: scale(1.025);
-}
-
-.v2-hero__inset {
-  position: absolute;
-  left: 4%;
-  bottom: 8%;
-  width: clamp(9.5rem, 16vw, 14.5rem);
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  z-index: 2;
-  box-shadow: var(--shadow-lg);
-}
-
-.v2-hero__inset img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 20%;
 }
 
 .v2-hero__look-label {
@@ -273,7 +254,7 @@
   margin-top: var(--space-10);
 }
 
-/* 5. Brand Story: Overlapping Double-Image Atelier Composition */
+/* 5. Brand Story: Clean Asymmetric Editorial Composition */
 .v2-editorial-split {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
@@ -283,8 +264,6 @@
 
 .v2-story-collage {
   position: relative;
-  padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
-  padding-right: clamp(2rem, 5vw, 4rem);
 }
 
 .v2-story-collage__primary {
@@ -293,8 +272,7 @@
   background-color: var(--color-bg-tertiary);
 }
 
-.v2-story-collage__primary img,
-.v2-story-collage__inset img {
+.v2-story-collage__primary img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -303,16 +281,6 @@
 
 .v2-story-collage:hover .v2-story-collage__primary img {
   transform: scale(1.025);
-}
-
-.v2-story-collage__inset {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 44%;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
 }
 
 .v2-editorial-split__body {
@@ -354,10 +322,6 @@
 
   .v2-hero__primary-frame {
     width: 100%;
-  }
-
-  .v2-hero__inset {
-    display: none;
   }
 
   .v2-capsule-spread,
