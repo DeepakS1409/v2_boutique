@@ -2,7 +2,16 @@ const TOKEN_STORAGE_KEY = 'v2_boutique_auth_token';
 
 const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
 
-export const API_BASE_URL = rawBaseUrl ? rawBaseUrl.replace(/\/+$/, '') : '';
+function normalizeApiBaseUrl(url?: string): string {
+  if (!url) return '';
+  const cleaned = url.replace(/\/+$/, '');
+  if (cleaned.endsWith('/api/v1')) return cleaned;
+  if (cleaned.endsWith('/api')) return `${cleaned}/v1`;
+  if (cleaned.endsWith('/v1')) return `${cleaned.slice(0, -3)}/api/v1`;
+  return `${cleaned}/api/v1`;
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(rawBaseUrl);
 
 export const isApiConfigured = Boolean(
   API_BASE_URL && !API_BASE_URL.includes('your-api-domain')
@@ -61,11 +70,10 @@ export async function apiRequest<T>(
   }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const versionedPath =
-    !API_BASE_URL.endsWith('/v1') && !normalizedPath.startsWith('/v1/')
-      ? `/v1${normalizedPath}`
-      : normalizedPath;
-  const response = await fetch(`${API_BASE_URL}${versionedPath}`, {
+  const cleanEndpoint = normalizedPath
+    .replace(/^\/api\/v1(?=\/|$)/, '')
+    .replace(/^\/v1(?=\/|$)/, '') || '/';
+  const response = await fetch(`${API_BASE_URL}${cleanEndpoint}`, {
     ...rest,
     headers,
     body:
