@@ -5,22 +5,38 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ProductIndexRequest;
 use App\Http\Resources\Api\V1\ProductResource;
+use App\Models\Category;
 use App\Models\Product;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use MongoDB\Laravel\Eloquent\Builder;
 
 class ProductController extends Controller
 {
     private function activeProductQuery(): Builder
     {
+        $activeCategoryIds = Category::query()
+            ->where('status', 'active')
+            ->where('is_active', true)
+            ->pluck('_id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        $twoImageProductIds = ProductImage::query()
+            ->get(['product_id'])
+            ->groupBy('product_id')
+            ->filter(fn ($group) => $group->count() === 2)
+            ->keys()
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
         return Product::query()
             ->with(['category', 'images', 'variants'])
             ->where('status', 'active')
-            ->whereHas('category', fn (Builder $q) => $q
-                ->where('status', 'active')
-                ->where('is_active', true))
-            ->has('images', '=', 2);
+            ->whereIn('category_id', $activeCategoryIds)
+            ->whereIn('_id', $twoImageProductIds);
     }
 
     private function applyFilters(Builder $query, array $validated): void
@@ -28,18 +44,26 @@ class ProductController extends Controller
         if (! empty($validated['category'])) {
             $category = trim($validated['category']);
             if ($category === 'New Arrivals' || $category === 'Best Sellers') {
-                $query->where('tags', 'like', "%{$category}%");
+                $query->where('tags', $category);
             } else {
-                $query->whereHas('category', fn (Builder $q) => $q
-                    ->where('slug', $category)
-                    ->orWhere('name', $category));
+                $matchingCategoryIds = Category::query()
+                    ->where('status', 'active')
+                    ->where('is_active', true)
+                    ->where(function ($q) use ($category) {
+                        $q->where('slug', $category)->orWhere('name', $category);
+                    })
+                    ->pluck('_id')
+                    ->map(fn ($id) => (string) $id)
+                    ->all();
+
+                $query->whereIn('category_id', $matchingCategoryIds);
             }
         }
 
         if (! empty($validated['q'])) {
             $term = trim($validated['q']);
             if ($term !== '') {
-                $query->where(function (Builder $sub) use ($term) {
+                $query->where(function ($sub) use ($term) {
                     $sub->where('name', 'like', "%{$term}%")
                         ->orWhere('description', 'like', "%{$term}%")
                         ->orWhere('material', 'like', "%{$term}%")
@@ -66,18 +90,30 @@ class ProductController extends Controller
 
         if (! empty($validated['size'])) {
             $size = trim($validated['size']);
-            $query->whereHas('variants', fn (Builder $q) => $q
+            $sizeProductIds = ProductVariant::query()
                 ->where('size', $size)
                 ->where('is_available', true)
-                ->where('stock_quantity', '>', 0));
+                ->where('stock_quantity', '>', 0)
+                ->pluck('product_id')
+                ->unique()
+                ->map(fn ($id) => (string) $id)
+                ->all();
+
+            $query->whereIn('_id', $sizeProductIds);
         }
 
         if (! empty($validated['colour'])) {
             $colour = trim($validated['colour']);
-            $query->whereHas('variants', fn (Builder $q) => $q
+            $colourProductIds = ProductVariant::query()
                 ->where('colour_name', $colour)
                 ->where('is_available', true)
-                ->where('stock_quantity', '>', 0));
+                ->where('stock_quantity', '>', 0)
+                ->pluck('product_id')
+                ->unique()
+                ->map(fn ($id) => (string) $id)
+                ->all();
+
+            $query->whereIn('_id', $colourProductIds);
         }
 
         $sort = $validated['sort'] ?? 'recommended';

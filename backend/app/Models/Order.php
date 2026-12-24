@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Order extends Model
 {
-    use HasUuids;
+    protected $connection = 'mongodb';
+    protected $collection = 'orders';
 
     protected $fillable = [
         'order_number',
@@ -29,25 +29,25 @@ class Order extends Model
     {
         return [
             'delivery_address_snapshot' => 'array',
-            'subtotal' => 'decimal:2',
-            'delivery_charge' => 'decimal:2',
-            'discount' => 'decimal:2',
-            'total_amount' => 'decimal:2',
+            'subtotal' => 'float',
+            'delivery_charge' => 'float',
+            'discount' => 'float',
+            'total_amount' => 'float',
         ];
     }
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id', '_id');
     }
 
     public function items(): HasMany
     {
-        return $this->hasMany(OrderItem::class);
+        return $this->hasMany(OrderItem::class, 'order_id', '_id');
     }
 
     public function payments(): HasMany
     {
-        return $this->hasMany(Payment::class);
+        return $this->hasMany(Payment::class, 'order_id', '_id');
     }
 }

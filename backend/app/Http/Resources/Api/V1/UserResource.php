@@ -15,6 +15,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'mobile_number' => $this->mobile_number,
             'role' => $this->role,
+            'is_active' => (bool) ($this->is_active ?? true),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

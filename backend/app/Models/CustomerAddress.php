@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class CustomerAddress extends Model
 {
-    use HasUuids;
+    protected $connection = 'mongodb';
+    protected $collection = 'customer_addresses';
 
     protected $fillable = [
         'user_id',
@@ -34,6 +34,6 @@ class CustomerAddress extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id', '_id');
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Support\IdentifierNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -22,12 +23,13 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => trim($validated['name']),
-            'email' => strtolower(trim($validated['email'])),
-            'mobile_number' => isset($validated['mobile_number'])
-                ? trim($validated['mobile_number'])
+            'email' => IdentifierNormalizer::normalizeEmail($validated['email']),
+            'mobile_number' => ! empty($validated['mobile_number'])
+                ? IdentifierNormalizer::normalizeMobile($validated['mobile_number'])
                 : null,
-            // Public registration can never create admin users
+            // Public registration can never create admin or super_admin users
             'role' => 'customer',
+            'is_active' => true,
             'password' => $validated['password'],
         ]);
 
@@ -61,6 +63,13 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Please use the Admin Portal to sign in with an admin account.',
+            ], 403);
+        }
+
+        if (! (bool) ($user->is_active ?? true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This account is currently inactive.',
             ], 403);
         }
 

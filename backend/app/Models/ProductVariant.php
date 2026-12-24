@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class ProductVariant extends Model
 {
-    use HasUuids;
+    protected $connection = 'mongodb';
+    protected $collection = 'product_variants';
 
     protected $fillable = [
         'product_id',
@@ -29,6 +29,6 @@ class ProductVariant extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class, 'product_id', '_id');
     }
 }

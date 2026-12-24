@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Product extends Model
 {
-    use HasUuids;
+    protected $connection = 'mongodb';
+    protected $collection = 'products';
 
     protected $fillable = [
         'name',
@@ -32,8 +32,8 @@ class Product extends Model
     protected function casts(): array
     {
         return [
-            'selling_price' => 'decimal:2',
-            'original_price' => 'decimal:2',
+            'selling_price' => 'float',
+            'original_price' => 'float',
             'stock_quantity' => 'integer',
             'is_featured' => 'boolean',
             'tags' => 'array',
@@ -42,21 +42,21 @@ class Product extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class, 'category_id', '_id');
     }
 
     public function images(): HasMany
     {
-        return $this->hasMany(ProductImage::class)->orderBy('image_position');
+        return $this->hasMany(ProductImage::class, 'product_id', '_id')->orderBy('image_position');
     }
 
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        return $this->hasMany(ProductVariant::class, 'product_id', '_id');
     }
 
     public function orderItems(): HasMany
     {
-        return $this->hasMany(OrderItem::class);
+        return $this->hasMany(OrderItem::class, 'product_id', '_id');
     }
 }

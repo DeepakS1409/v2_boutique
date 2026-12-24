@@ -7,7 +7,6 @@ use App\Http\Requests\Api\V1\AddressRequest;
 use App\Http\Resources\Api\V1\AddressResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class AddressController extends Controller
 {
@@ -30,28 +29,26 @@ class AddressController extends Controller
         $validated = $request->validated();
         $user = $request->user();
 
-        $address = DB::transaction(function () use ($user, $validated) {
-            $hasAny = $user->addresses()->exists();
-            $makeDefault = (bool) ($validated['is_default'] ?? ! $hasAny);
+        $hasAny = $user->addresses()->exists();
+        $makeDefault = (bool) ($validated['is_default'] ?? ! $hasAny);
 
-            if ($makeDefault) {
-                $user->addresses()->update(['is_default' => false]);
-            }
+        if ($makeDefault) {
+            $user->addresses()->update(['is_default' => false]);
+        }
 
-            return $user->addresses()->create([
-                'full_name' => trim($validated['full_name']),
-                'mobile_number' => trim($validated['mobile_number']),
-                'house_flat' => trim($validated['house_flat']),
-                'street' => trim($validated['street']),
-                'area' => trim($validated['area']),
-                'city' => trim($validated['city']),
-                'state' => trim($validated['state']),
-                'pin_code' => trim($validated['pin_code']),
-                'country' => trim($validated['country'] ?? 'India'),
-                'landmark' => isset($validated['landmark']) ? trim($validated['landmark']) : null,
-                'is_default' => $makeDefault,
-            ]);
-        });
+        $address = $user->addresses()->create([
+            'full_name' => trim($validated['full_name']),
+            'mobile_number' => trim($validated['mobile_number']),
+            'house_flat' => trim($validated['house_flat']),
+            'street' => trim($validated['street']),
+            'area' => trim($validated['area']),
+            'city' => trim($validated['city']),
+            'state' => trim($validated['state']),
+            'pin_code' => trim($validated['pin_code']),
+            'country' => trim($validated['country'] ?? 'India'),
+            'landmark' => isset($validated['landmark']) ? trim($validated['landmark']) : null,
+            'is_default' => $makeDefault,
+        ]);
 
         return response()->json([
             'success' => true,
@@ -76,38 +73,34 @@ class AddressController extends Controller
         $address = $user->addresses()->findOrFail($id);
         $validated = $request->validated();
 
-        $updated = DB::transaction(function () use ($user, $address, $validated) {
-            $makeDefault = array_key_exists('is_default', $validated)
-                ? (bool) $validated['is_default']
-                : $address->is_default;
+        $makeDefault = array_key_exists('is_default', $validated)
+            ? (bool) $validated['is_default']
+            : (bool) $address->is_default;
 
-            if ($makeDefault) {
-                $user->addresses()
-                    ->where('id', '!=', $address->id)
-                    ->update(['is_default' => false]);
-            }
+        if ($makeDefault) {
+            $user->addresses()
+                ->where('_id', '!=', $address->id)
+                ->update(['is_default' => false]);
+        }
 
-            $address->update([
-                'full_name' => trim($validated['full_name']),
-                'mobile_number' => trim($validated['mobile_number']),
-                'house_flat' => trim($validated['house_flat']),
-                'street' => trim($validated['street']),
-                'area' => trim($validated['area']),
-                'city' => trim($validated['city']),
-                'state' => trim($validated['state']),
-                'pin_code' => trim($validated['pin_code']),
-                'country' => trim($validated['country'] ?? $address->country ?? 'India'),
-                'landmark' => isset($validated['landmark']) ? trim($validated['landmark']) : null,
-                'is_default' => $makeDefault,
-            ]);
-
-            return $address->fresh();
-        });
+        $address->update([
+            'full_name' => trim($validated['full_name']),
+            'mobile_number' => trim($validated['mobile_number']),
+            'house_flat' => trim($validated['house_flat']),
+            'street' => trim($validated['street']),
+            'area' => trim($validated['area']),
+            'city' => trim($validated['city']),
+            'state' => trim($validated['state']),
+            'pin_code' => trim($validated['pin_code']),
+            'country' => trim($validated['country'] ?? $address->country ?? 'India'),
+            'landmark' => isset($validated['landmark']) ? trim($validated['landmark']) : null,
+            'is_default' => $makeDefault,
+        ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Address updated successfully.',
-            'data' => new AddressResource($updated),
+            'data' => new AddressResource($address->fresh()),
         ]);
     }
 
@@ -116,17 +109,15 @@ class AddressController extends Controller
         $user = $request->user();
         $address = $user->addresses()->findOrFail($id);
 
-        DB::transaction(function () use ($user, $address) {
-            $wasDefault = (bool) $address->is_default;
-            $address->delete();
+        $wasDefault = (bool) $address->is_default;
+        $address->delete();
 
-            if ($wasDefault) {
-                $replacement = $user->addresses()->latest()->first();
-                if ($replacement) {
-                    $replacement->update(['is_default' => true]);
-                }
+        if ($wasDefault) {
+            $replacement = $user->addresses()->orderByDesc('created_at')->first();
+            if ($replacement) {
+                $replacement->update(['is_default' => true]);
             }
-        });
+        }
 
         return response()->json([
             'success' => true,
@@ -139,12 +130,10 @@ class AddressController extends Controller
         $user = $request->user();
         $address = $user->addresses()->findOrFail($id);
 
-        DB::transaction(function () use ($user, $address) {
-            $user->addresses()
-                ->where('id', '!=', $address->id)
-                ->update(['is_default' => false]);
-            $address->update(['is_default' => true]);
-        });
+        $user->addresses()
+            ->where('_id', '!=', $address->id)
+            ->update(['is_default' => false]);
+        $address->update(['is_default' => true]);
 
         return response()->json([
             'success' => true,

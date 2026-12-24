@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class OrderItem extends Model
 {
-    use HasUuids;
+    protected $connection = 'mongodb';
+    protected $collection = 'order_items';
 
     public $timestamps = false;
 
@@ -22,25 +22,26 @@ class OrderItem extends Model
         'quantity',
         'unit_price',
         'line_total',
+        'created_at',
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'integer',
-            'unit_price' => 'decimal:2',
-            'line_total' => 'decimal:2',
+            'unit_price' => 'float',
+            'line_total' => 'float',
             'created_at' => 'datetime',
         ];
     }
 
     public function order(): BelongsTo
     {
-        return $this->belongsTo(Order::class);
+        return $this->belongsTo(Order::class, 'order_id', '_id');
     }
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class, 'product_id', '_id');
     }
 }

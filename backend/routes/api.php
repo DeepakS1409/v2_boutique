@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AddressController;
+use App\Http\Controllers\Api\V1\AdminAuthController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -35,6 +36,17 @@ Route::prefix('v1')->group(function () {
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('/logout', [AuthController::class, 'logout']);
             Route::get('/me', [AuthController::class, 'me']);
+        });
+    });
+
+    // Super Admin Authentication
+    Route::prefix('admin')->group(function () {
+        Route::post('/login', [AdminAuthController::class, 'login'])
+            ->middleware('throttle:auth-login');
+
+        Route::middleware(['auth:sanctum', 'super_admin'])->group(function () {
+            Route::post('/logout', [AdminAuthController::class, 'logout']);
+            Route::get('/me', [AdminAuthController::class, 'me']);
         });
     });
 

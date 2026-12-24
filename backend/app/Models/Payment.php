@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Payment extends Model
 {
-    use HasUuids;
+    protected $connection = 'mongodb';
+    protected $collection = 'payments';
 
     public $timestamps = false;
 
@@ -20,12 +20,13 @@ class Payment extends Model
         'amount',
         'status',
         'verified_at',
+        'created_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2',
+            'amount' => 'float',
             'verified_at' => 'datetime',
             'created_at' => 'datetime',
         ];
@@ -33,6 +34,6 @@ class Payment extends Model
 
     public function order(): BelongsTo
     {
-        return $this->belongsTo(Order::class);
+        return $this->belongsTo(Order::class, 'order_id', '_id');
     }
 }
