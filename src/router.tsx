@@ -9,6 +9,7 @@ import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProductDetailPage } from '@/pages/ProductDetailPage';
+import { WishlistPage } from '@/pages/WishlistPage';
 
 const LoginPage = lazy(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
@@ -95,6 +96,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'collections', element: <CollectionsPage /> },
+      { path: 'wishlist', element: <WishlistPage /> },
       { path: 'product/:slug', element: <ProductDetailPage /> },
       { path: 'design-system', element: <DesignSystemPage /> },
       {

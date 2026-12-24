@@ -4,13 +4,13 @@ import {
   fetchStorefrontProducts,
   type DataSource,
 } from '@/services/productService';
-import type { GarmentRailEntry } from '@/types/garment';
+import type { ProductItem } from '@/types/product';
 
-let cachedProducts: GarmentRailEntry[] | null = null;
+let cachedProducts: ProductItem[] | null = null;
 let cachedSource: DataSource = 'local';
 
 export function useProducts() {
-  const [products, setProducts] = useState<GarmentRailEntry[]>(
+  const [products, setProducts] = useState<ProductItem[]>(
     () => cachedProducts ?? ALL_PRODUCTS
   );
   const [source, setSource] = useState<DataSource>(cachedSource);

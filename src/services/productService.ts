@@ -1,7 +1,6 @@
 import { ALL_PRODUCTS } from '@/data/products';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import type { GarmentRailEntry } from '@/types/garment';
-import type { ProductColourOption, ProductSizeOption } from '@/types/product';
+import type { ProductColourOption, ProductItem, ProductSizeOption } from '@/types/product';
 import {
   DEFAULT_CATALOGUE_FILTERS,
   filterAndSortProducts,
@@ -78,7 +77,7 @@ interface DbProductRow {
   product_variants: DbVariantRow[] | null;
 }
 
-function mapDbProduct(row: DbProductRow): GarmentRailEntry | null {
+function mapDbProduct(row: DbProductRow): ProductItem | null {
   const sortedImages = [...(row.product_images ?? [])].sort(
     (a, b) => a.image_position - b.image_position
   );
@@ -188,7 +187,7 @@ export async function fetchStorefrontProducts(options?: {
   page?: number;
   pageSize?: number;
 }): Promise<{
-  products: GarmentRailEntry[];
+  products: ProductItem[];
   total: number;
   source: DataSource;
 }> {
@@ -220,7 +219,7 @@ export async function fetchStorefrontProducts(options?: {
 
   const mapped = (data as unknown as DbProductRow[])
     .map(mapDbProduct)
-    .filter((item): item is GarmentRailEntry => item !== null);
+    .filter((item): item is ProductItem => item !== null);
 
   return {
     products: mapped,
@@ -230,7 +229,7 @@ export async function fetchStorefrontProducts(options?: {
 }
 
 export async function fetchFeaturedProducts(limit = 4): Promise<{
-  products: GarmentRailEntry[];
+  products: ProductItem[];
   source: DataSource;
 }> {
   if (!isSupabaseConfigured || !supabase) {
@@ -255,7 +254,7 @@ export async function fetchFeaturedProducts(limit = 4): Promise<{
 
   const mapped = (data as unknown as DbProductRow[])
     .map(mapDbProduct)
-    .filter((item): item is GarmentRailEntry => item !== null);
+    .filter((item): item is ProductItem => item !== null);
 
   return { products: mapped, source: 'supabase' };
 }
@@ -302,14 +301,14 @@ export async function fetchActiveCategories(): Promise<{
 }
 
 export async function searchStorefrontProducts(query: string): Promise<{
-  products: GarmentRailEntry[];
+  products: ProductItem[];
   source: DataSource;
 }> {
   const { products, source } = await fetchStorefrontProducts();
   const filtered = filterAndSortProducts(products, {
     ...DEFAULT_CATALOGUE_FILTERS,
     search: query,
-  }) as GarmentRailEntry[];
+  }) as ProductItem[];
   return { products: filtered, source };
 }
 
@@ -317,7 +316,7 @@ export async function queryStorefrontProducts(
   filters: Partial<CatalogueFilterState>,
   pagination?: { page?: number; pageSize?: number }
 ): Promise<{
-  products: GarmentRailEntry[];
+  products: ProductItem[];
   total: number;
   source: DataSource;
 }> {
@@ -326,7 +325,7 @@ export async function queryStorefrontProducts(
     ...DEFAULT_CATALOGUE_FILTERS,
     ...filters,
   };
-  const allMatched = filterAndSortProducts(products, mergedFilters) as GarmentRailEntry[];
+  const allMatched = filterAndSortProducts(products, mergedFilters) as ProductItem[];
 
   const page = Math.max(1, pagination?.page ?? 1);
   const pageSize = Math.max(1, pagination?.pageSize ?? 24);
@@ -340,7 +339,7 @@ export async function queryStorefrontProducts(
 }
 
 export async function fetchProductBySlug(slug: string): Promise<{
-  product: GarmentRailEntry | null;
+  product: ProductItem | null;
   source: DataSource;
 }> {
   if (!isSupabaseConfigured || !supabase) {

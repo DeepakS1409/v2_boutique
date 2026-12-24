@@ -74,13 +74,13 @@ export function AdminSettingsPage() {
         <label className="v2-filter-toggle">
           <input
             type="checkbox"
-            checked={form.showGarmentRail}
+            checked={form.showFeaturedCollections}
             onChange={(e) => {
-              setForm({ ...form, showGarmentRail: e.target.checked });
+              setForm({ ...form, showFeaturedCollections: e.target.checked });
               setSaved(false);
             }}
           />
-          <span>Show 3D Garment Rail on Homepage</span>
+          <span>Show Featured Collections on Homepage</span>
         </label>
 
         <label className="v2-filter-toggle">

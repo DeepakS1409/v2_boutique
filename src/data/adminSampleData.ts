@@ -45,7 +45,7 @@ export interface AdminSettingsState {
   boutiqueName: string;
   contactEmail: string;
   contactPhone: string;
-  showGarmentRail: boolean;
+  showFeaturedCollections: boolean;
   showDiscounts: boolean;
   lowStockThreshold: number;
 }
@@ -118,7 +118,7 @@ export const DEFAULT_ADMIN_SETTINGS: AdminSettingsState = {
   boutiqueName: 'V2 BOUTIQUE',
   contactEmail: 'care@v2boutique.com',
   contactPhone: '+91 22 0000 0000',
-  showGarmentRail: true,
+  showFeaturedCollections: true,
   showDiscounts: true,
   lowStockThreshold: 5,
 };

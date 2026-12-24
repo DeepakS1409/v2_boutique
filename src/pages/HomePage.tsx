@@ -1,256 +1,321 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { GarmentRail } from '@/components/rail';
 import {
   Container,
   ProductCard,
+  QuickViewModal,
   Section,
   getButtonClassName,
 } from '@/components/ui';
 import { useProducts } from '@/hooks/useProducts';
+import type { ProductItem } from '@/types/product';
 import './HomePage.css';
 
 export function HomePage() {
   const { products } = useProducts();
+  const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
 
-  const railItems = useMemo(() => products.slice(0, 7), [products]);
-
-  const featuredItems = useMemo(() => {
-    const flagged = products.filter((p) => p.featured);
-    return (flagged.length > 0 ? flagged : products).slice(0, 4);
+  const heroProduct = products[0];
+  const newArrivals = useMemo(() => products.slice(0, 4), [products]);
+  const trendingProducts = useMemo(() => {
+    const featured = products.filter((p) => p.featured);
+    return (featured.length >= 4 ? featured : products).slice(0, 4);
   }, [products]);
 
-  const newArrivals = useMemo(() => {
-    const tagged = products.filter((p) => p.tags?.includes('New Arrivals'));
-    return (tagged.length > 0 ? tagged : products).slice(0, 4);
+  const categories = useMemo(() => {
+    const seen = new Map<string, { name: string; image: string; count: number }>();
+    for (const item of products) {
+      const existing = seen.get(item.category);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        seen.set(item.category, {
+          name: item.category,
+          image: item.images[0],
+          count: 1,
+        });
+      }
+    }
+    return Array.from(seen.values()).slice(0, 4);
   }, [products]);
 
-  const leadArrival = newArrivals[0];
-  const secondaryArrivals = newArrivals.slice(1, 4);
+  const collections = useMemo(
+    () => [
+      {
+        title: 'Tailored Outerwear',
+        subtitle: 'Double-faced wool & cashmere coats',
+        image: products[0]?.images[0] ?? '',
+        to: '/collections?category=Outerwear',
+      },
+      {
+        title: 'Evening & Silk Dresses',
+        subtitle: 'Fluid silhouettes in bias-cut silk',
+        image: products[1]?.images[0] ?? products[0]?.images[1] ?? '',
+        to: '/collections?category=Dresses',
+      },
+      {
+        title: 'Modern Essentials',
+        subtitle: 'Refined everyday tailoring & knitwear',
+        image: products[2]?.images[0] ?? products[0]?.images[0] ?? '',
+        to: '/collections',
+      },
+    ],
+    [products]
+  );
+
+  const promoProduct = products[3] ?? products[0];
+  const storyProduct = products[4] ?? products[1] ?? products[0];
 
   return (
     <>
-      {/* 1. Asymmetric Overlapping Editorial Hero */}
-      <section className="v2-hero" aria-label="V2 Boutique Seasonal Introduction">
+      {/* 1. Editorial 2D Hero Banner */}
+      <section className="v2-hero" aria-label="Featured seasonal edit">
         <div className="v2-hero__content">
-          <span className="type-overline v2-hero__overline">
-            Midnight Atelier · Autumn / Winter
-          </span>
-          <h1 className="type-display-2xl v2-hero__title">
-            Quiet Power. <span className="editorial-italic">Tailored</span> Permanence.
+          <span className="v2-hero__eyebrow">Autumn / Winter Collection</span>
+          <h1 className="v2-hero__title">
+            Quiet Tailoring, <span className="editorial-italic">Natural Form</span>
           </h1>
-          <p className="type-body-lg v2-hero__subtitle">
-            Architectural coats, fluid mulberry silk, and unbleached Italian cashmere—crafted in
-            small batches for effortless everyday luxury.
+          <p className="v2-hero__desc">
+            Thoughtfully crafted outerwear, fluid silk dresses, and timeless wardrobe foundations in warm neutral tones.
           </p>
           <div className="v2-hero__actions">
             <Link
               to="/collections"
               className={getButtonClassName({ variant: 'primary', size: 'lg' })}
             >
-              <span>Explore Collection</span>
-              <ArrowRight size={15} strokeWidth={1.5} />
+              <span>Shop Collection</span>
+              <ArrowRight size={15} strokeWidth={1.6} />
             </Link>
-            <a
-              href="#garment-showcase"
+            <Link
+              to="/collections?category=Outerwear"
               className={getButtonClassName({ variant: 'outline', size: 'lg' })}
             >
-              <span>Browse the Rail</span>
-            </a>
-          </div>
-
-          <div className="v2-hero__atelier-notes">
-            <span>Hand-Finished Seams</span>
-            <span>Italian Cashmere &amp; Silk</span>
-            <span>Small-Batch Editions</span>
+              Explore Outerwear
+            </Link>
           </div>
         </div>
 
-        <div className="v2-hero__visual">
-          <div className="v2-hero__primary-frame">
+        <div className="v2-hero__media">
+          {heroProduct && (
             <img
-              src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1080&q=80"
-              alt="V2 Boutique Midnight Atelier editorial look"
-              className="v2-hero__img"
+              src={heroProduct.images[0]}
+              alt={heroProduct.name}
             />
-          </div>
-
-          <p className="v2-hero__look-label">
-            Look 01 · Double-Faced Cashmere &amp; Silk Tailoring
-          </p>
+          )}
         </div>
       </section>
 
-      {/* 2. Interactive Scroll-Driven Garment Showcase (Preserved) */}
-      <div id="garment-showcase">
-        <GarmentRail items={railItems} initialIndex={0} />
-      </div>
-
-      {/* 3. Asymmetric Curated Capsule Spread */}
-      <Section surface="secondary" spacing="lg">
-        <Container>
-          <div className="v2-section-header">
-            <div>
-              <p className="type-overline v2-section-header__kicker">Curated Capsules</p>
-              <h2 className="type-display-lg">Seasonal Highlights</h2>
-            </div>
-            <Link
-              to="/collections"
-              className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
-            >
-              <span>All Collections</span>
-              <ArrowRight size={14} strokeWidth={1.5} />
-            </Link>
-          </div>
-
-          <div className="v2-capsule-spread">
-            <Link to="/collections" className="v2-capsule-feature">
-              <div className="v2-capsule-feature__media">
-                <img
-                  src="https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?auto=format&fit=crop&w=900&q=80"
-                  alt="Winter Outerwear Capsule"
-                  loading="lazy"
-                  className="v2-capsule-feature__img"
-                />
-                <span className="v2-capsule-feature__num" aria-hidden="true">
-                  01
-                </span>
-              </div>
-              <div className="v2-capsule-feature__meta">
-                <h3 className="type-display-lg">Architectural Outerwear</h3>
-                <p className="type-body text-secondary">
-                  Virgin cashmere coats and water-repellent cotton twill trenches tailored for soft
-                  structure.
-                </p>
-                <span className="v2-capsule-feature__cta type-overline">
-                  <span>Shop Outerwear</span>
-                  <ArrowRight size={13} />
-                </span>
-              </div>
-            </Link>
-
-            <Link to="/collections" className="v2-capsule-feature v2-capsule-feature--offset">
-              <div className="v2-capsule-feature__media">
-                <img
-                  src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80"
-                  alt="Evening Silk Capsule"
-                  loading="lazy"
-                  className="v2-capsule-feature__img"
-                />
-                <span className="v2-capsule-feature__num" aria-hidden="true">
-                  02
-                </span>
-              </div>
-              <div className="v2-capsule-feature__meta">
-                <h3 className="type-display-lg">Evening Silk</h3>
-                <p className="type-body text-secondary">
-                  Bias-cut mulberry silk columns and draped shirting designed to move effortlessly.
-                </p>
-                <span className="v2-capsule-feature__cta type-overline">
-                  <span>Shop Dresses &amp; Silk</span>
-                  <ArrowRight size={13} />
-                </span>
-              </div>
-            </Link>
-          </div>
-        </Container>
-      </Section>
-
-      {/* 4. Featured Collection — Staggered Magazine Rhythm */}
+      {/* 2. Shop by Category */}
       <Section surface="primary" spacing="lg">
         <Container>
-          <div className="v2-section-header">
+          <div className="v2-section-head">
             <div>
-              <p className="type-overline v2-section-header__kicker">Featured Collection</p>
-              <h2 className="type-display-lg">Signature Outfits</h2>
+              <span className="type-overline text-secondary">Curated Edit</span>
+              <h2 className="type-h1" style={{ marginTop: 'var(--space-2)' }}>
+                Shop by Category
+              </h2>
             </div>
             <Link
               to="/collections"
-              className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
+              className={getButtonClassName({ variant: 'outline', size: 'sm' })}
             >
-              <span>See All Outfits</span>
-              <ArrowRight size={14} strokeWidth={1.5} />
+              View All
+              <ArrowRight size={14} strokeWidth={1.6} />
             </Link>
           </div>
 
-          <div className="v2-product-grid--staggered">
-            {featuredItems.map((piece) => (
-              <ProductCard key={piece.id} product={piece} />
+          <div className="v2-category-grid">
+            {categories.map((cat) => (
+              <Link
+                key={cat.name}
+                to={`/collections?category=${encodeURIComponent(cat.name)}`}
+                className="v2-category-card"
+              >
+                <div className="v2-category-card__media">
+                  <img src={cat.image} alt={cat.name} loading="lazy" />
+                </div>
+                <div className="v2-category-card__meta">
+                  <span className="type-h4">{cat.name}</span>
+                  <span className="type-caption text-secondary">
+                    {cat.count} {cat.count === 1 ? 'piece' : 'pieces'}
+                  </span>
+                </div>
+              </Link>
             ))}
           </div>
         </Container>
       </Section>
 
-      {/* 5. New Arrivals — Asymmetric Lead + Curated Strip */}
+      {/* 3. New Arrivals */}
       <Section surface="secondary" spacing="lg">
         <Container>
-          <div className="v2-section-header">
+          <div className="v2-section-head">
             <div>
-              <p className="type-overline v2-section-header__kicker">Just Arrived</p>
-              <h2 className="type-display-lg">New Arrivals</h2>
+              <span className="type-overline text-secondary">Just Landed</span>
+              <h2 className="type-h1" style={{ marginTop: 'var(--space-2)' }}>
+                New Arrivals
+              </h2>
             </div>
             <Link
               to="/collections"
-              className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
+              className={getButtonClassName({ variant: 'outline', size: 'sm' })}
             >
-              <span>Shop New In</span>
-              <ArrowRight size={14} strokeWidth={1.5} />
+              Shop New Arrivals
+              <ArrowRight size={14} strokeWidth={1.6} />
             </Link>
           </div>
 
-          <div className="v2-arrivals-layout">
-            {leadArrival && (
-              <div className="v2-arrivals-lead">
-                <ProductCard product={leadArrival} />
-              </div>
-            )}
-
-            <div className="v2-arrivals-strip">
-              {secondaryArrivals.map((piece) => (
-                <ProductCard key={piece.id} product={piece} />
-              ))}
-            </div>
+          <div className="v2-product-grid">
+            {newArrivals.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickView={setQuickViewProduct}
+              />
+            ))}
           </div>
         </Container>
       </Section>
 
-      {/* 6. Brand Story — Overlapping Double-Image Composition */}
+      {/* 4. Promotional Fashion Banner */}
+      {promoProduct && (
+        <section className="v2-promo-banner" aria-label="Seasonal capsule spotlight">
+          <div className="v2-promo-banner__media">
+            <img src={promoProduct.images[0]} alt={promoProduct.name} loading="lazy" />
+          </div>
+          <div className="v2-promo-banner__body">
+            <span className="type-overline" style={{ color: 'var(--color-secondary)' }}>
+              Seasonal Capsule
+            </span>
+            <h2 className="type-display-lg" style={{ color: 'var(--color-text-inverse)' }}>
+              Designed for Effortless Layering
+            </h2>
+            <p className="type-body" style={{ color: 'var(--color-text-inverse-muted)', maxWidth: '30rem' }}>
+              Discover breathable natural fibres, clean architectural lines, and neutral shades made to pair seamlessly across seasons.
+            </p>
+            <div>
+              <Link
+                to="/collections"
+                className={getButtonClassName({ variant: 'outline-light', size: 'md' })}
+              >
+                Discover the Capsule
+                <ArrowRight size={15} strokeWidth={1.6} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5. Trending Products */}
+      <Section surface="primary" spacing="lg">
+        <Container>
+          <div className="v2-section-head">
+            <div>
+              <span className="type-overline text-secondary">Most Requested</span>
+              <h2 className="type-h1" style={{ marginTop: 'var(--space-2)' }}>
+                Trending Now
+              </h2>
+            </div>
+            <Link
+              to="/collections"
+              className={getButtonClassName({ variant: 'outline', size: 'sm' })}
+            >
+              Explore All
+              <ArrowRight size={14} strokeWidth={1.6} />
+            </Link>
+          </div>
+
+          <div className="v2-product-grid">
+            {trendingProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickView={setQuickViewProduct}
+              />
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      {/* 6. Featured Collections */}
+      <Section surface="secondary" spacing="lg">
+        <Container>
+          <div className="v2-section-head">
+            <div>
+              <span className="type-overline text-secondary">Editorial Stories</span>
+              <h2 className="type-h1" style={{ marginTop: 'var(--space-2)' }}>
+                Featured Collections
+              </h2>
+            </div>
+          </div>
+
+          <div className="v2-collection-grid">
+            {collections.map((col) => (
+              <Link key={col.title} to={col.to} className="v2-collection-card">
+                <div className="v2-collection-card__media">
+                  <img src={col.image} alt={col.title} loading="lazy" />
+                </div>
+                <div className="v2-collection-card__body">
+                  <h3 className="type-h3">{col.title}</h3>
+                  <p className="type-body-sm text-secondary">{col.subtitle}</p>
+                  <span
+                    className="type-overline"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 'var(--space-1)',
+                      marginTop: 'var(--space-2)',
+                      color: 'var(--color-primary)',
+                    }}
+                  >
+                    Explore <ArrowRight size={12} strokeWidth={1.6} />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      {/* 7. Brand Story */}
       <Section id="story" surface="primary" spacing="lg">
         <Container>
-          <div className="v2-editorial-split">
-            <div className="v2-story-collage">
-              <div className="v2-story-collage__primary">
-                <img
-                  src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80"
-                  alt="V2 Boutique natural fabrics and tailoring"
-                  loading="lazy"
-                />
+          <div className="v2-story">
+            {storyProduct && (
+              <div className="v2-story__media">
+                <img src={storyProduct.images[1] ?? storyProduct.images[0]} alt="V2 Boutique craftsmanship" loading="lazy" />
               </div>
-            </div>
-
-            <div className="v2-editorial-split__body">
-              <span className="type-overline text-accent">The Midnight Atelier</span>
-              <h2 className="type-display-xl">
-                Restraint as the highest form of <span className="editorial-italic">craft</span>.
+            )}
+            <div className="v2-story__content">
+              <span className="type-overline text-secondary">About V2 BOUTIQUE</span>
+              <h2 className="type-display-lg">
+                Crafted with Restraint &amp; Precision
               </h2>
-              <p className="type-body-lg text-secondary">
-                Every V2 BOUTIQUE piece begins with honest, tactile natural fibers—from brushed
-                cashmere to fluid mulberry silk. We pare back excess so proportion, comfort, and
-                quiet permanence take center stage.
+              <p className="type-body text-secondary">
+                V2 BOUTIQUE is built around a quiet philosophy: fewer, better garments made from honest materials—virgin cashmere, heavyweight linen, and pure mulberry silk.
+              </p>
+              <p className="type-body text-secondary">
+                Every silhouette is pattern-cut for comfort, longevity, and effortless everyday poise.
               </p>
               <div>
                 <Link
                   to="/collections"
-                  className={getButtonClassName({ variant: 'outline', size: 'md' })}
+                  className={getButtonClassName({ variant: 'primary', size: 'md' })}
                 >
-                  Explore the Collection
+                  Browse Full Wardrobe
+                  <ArrowRight size={15} strokeWidth={1.6} />
                 </Link>
               </div>
             </div>
           </div>
         </Container>
       </Section>
+
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
     </>
   );
 }

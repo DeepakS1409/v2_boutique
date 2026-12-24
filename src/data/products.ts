@@ -1,6 +1,6 @@
-import type { GarmentRailEntry } from '@/types/garment';
+import type { ProductItem } from '@/types/product';
 
-export const ALL_PRODUCTS: GarmentRailEntry[] = [
+export const ALL_PRODUCTS: ProductItem[] = [
   {
     id: 'v2-01',
     slug: 'solstice-double-faced-coat',

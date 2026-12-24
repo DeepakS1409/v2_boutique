@@ -19,14 +19,14 @@
 
 .v2-badge--accent {
   background-color: var(--color-secondary-soft);
-  color: var(--color-secondary);
-  border: 1px solid rgba(197, 164, 109, 0.25);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
 }
 
 .v2-badge--dark {
   background-color: var(--color-bg-dark);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-default);
+  color: var(--color-text-inverse);
+  border: 1px solid var(--color-bg-dark);
 }
 
 .v2-badge--outline {

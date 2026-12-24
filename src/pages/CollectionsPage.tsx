@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { CatalogueFilters } from '@/components/catalogue';
-import { Button, Container, ProductCard, Section } from '@/components/ui';
+import { Button, Container, ProductCard, QuickViewModal, Section } from '@/components/ui';
 import { useProducts } from '@/hooks/useProducts';
+import type { ProductItem } from '@/types/product';
 import {
   DEFAULT_CATALOGUE_FILTERS,
   SORT_OPTIONS,
@@ -17,8 +18,24 @@ import {
 import './CollectionsPage.css';
 
 export function CollectionsPage() {
+  const [searchParams] = useSearchParams();
   const { products, loading, error, reload } = useProducts();
-  const [filters, setFilters] = useState<CatalogueFilterState>(DEFAULT_CATALOGUE_FILTERS);
+  const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
+  const [filters, setFilters] = useState<CatalogueFilterState>(() => ({
+    ...DEFAULT_CATALOGUE_FILTERS,
+    category: searchParams.get('category') || 'All',
+    search: searchParams.get('q') || '',
+  }));
+
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    const queryParam = searchParams.get('q');
+    setFilters((prev) => ({
+      ...prev,
+      category: categoryParam || 'All',
+      ...(queryParam !== null ? { search: queryParam } : {}),
+    }));
+  }, [searchParams]);
 
   const categories = useMemo(() => getCatalogueCategories(products), [products]);
   const availableSizes = useMemo(() => getCatalogueSizes(products), [products]);
@@ -163,12 +180,21 @@ export function CollectionsPage() {
           ) : (
             <div className="v2-catalogue-grid">
               {filteredProducts.map((piece) => (
-                <ProductCard key={piece.id} product={piece} />
+                <ProductCard
+                  key={piece.id}
+                  product={piece}
+                  onQuickView={setQuickViewProduct}
+                />
               ))}
             </div>
           )}
         </Container>
       </Section>
+
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
     </>
   );
 }

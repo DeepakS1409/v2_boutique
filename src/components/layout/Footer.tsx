@@ -1,9 +1,20 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import { Container } from '@/components/ui';
 import './Footer.css';
 
 export function Footer() {
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail('');
+  };
+
   return (
     <footer className="v2-footer">
       <Container>
@@ -15,16 +26,27 @@ export function Footer() {
             </p>
             <form
               className="v2-footer__newsletter"
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={handleSubscribe}
               aria-label="New arrivals email signup"
             >
               <input
                 type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setSubscribed(false);
+                }}
                 placeholder="Enter your email for updates"
                 aria-label="Email address"
+                required
               />
               <button type="submit">Join</button>
             </form>
+            {subscribed && (
+              <p className="type-caption" style={{ color: 'var(--color-success)' }}>
+                Thank you. You are subscribed to seasonal updates.
+              </p>
+            )}
           </div>
 
           <div>
@@ -37,17 +59,39 @@ export function Footer() {
               </li>
               <li>
                 <Link to="/collections" className="v2-footer__link">
-                  Collections
+                  All Collections
                 </Link>
+              </li>
+              <li>
+                <Link to="/collections?category=Outerwear" className="v2-footer__link">
+                  Outerwear
+                </Link>
+              </li>
+              <li>
+                <Link to="/collections?category=Dresses" className="v2-footer__link">
+                  Dresses
+                </Link>
+              </li>
+              <li>
+                <Link to="/wishlist" className="v2-footer__link">
+                  Wishlist
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="v2-footer__heading">Client Care</h2>
+            <ul className="v2-footer__list">
+              <li>
+                <span className="v2-footer__link">care@v2boutique.com</span>
+              </li>
+              <li>
+                <span className="v2-footer__link">+39 02 0000 0000</span>
               </li>
               <li>
                 <Link to="/#story" className="v2-footer__link">
-                  Our Story
-                </Link>
-              </li>
-              <li>
-                <Link to="/design-system" className="v2-footer__link">
-                  Design System
+                  About V2 BOUTIQUE
                 </Link>
               </li>
               <li>
@@ -59,28 +103,6 @@ export function Footer() {
                   <Shield size={14} strokeWidth={1.5} />
                   <span>Admin Login</span>
                 </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="v2-footer__heading">Contact &amp; Social</h2>
-            <ul className="v2-footer__list">
-              <li>
-                <span className="v2-footer__link">care@v2boutique.com</span>
-              </li>
-              <li>
-                <span className="v2-footer__link">+39 02 0000 0000</span>
-              </li>
-              <li>
-                <a href="#instagram" onClick={(e) => e.preventDefault()} className="v2-footer__link">
-                  Instagram
-                </a>
-              </li>
-              <li>
-                <a href="#pinterest" onClick={(e) => e.preventDefault()} className="v2-footer__link">
-                  Pinterest
-                </a>
               </li>
             </ul>
           </div>
@@ -106,7 +128,7 @@ export function Footer() {
 
         <div className="v2-footer__bottom">
           <span>© {new Date().getFullYear()} V2 BOUTIQUE. All rights reserved.</span>
-          <span>Easy to shop · Made to last</span>
+          <span>Modern Neutral Editorial · Made to last</span>
         </div>
       </Container>
     </footer>

@@ -1,17 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Minus, Plus, ShoppingBag } from 'lucide-react';
-import { Badge, Button, Container, Divider, Section } from '@/components/ui';
+import { ArrowLeft, Check, Heart, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { Badge, Button, Container, Divider, ProductCard, QuickViewModal, Section } from '@/components/ui';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 import { useProducts } from '@/hooks/useProducts';
+import type { ProductItem } from '@/types/product';
 import './ProductDetailPage.css';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
   const { addItem, openCart } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const { products } = useProducts();
+  const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
 
   const product = products.find((p) => p.slug === slug) ?? products[0];
+  const wishlisted = isWishlisted(product.id);
+  const relatedProducts = useMemo(
+    () =>
+      products
+        .filter((p) => p.id !== product.id && p.category === product.category)
+        .concat(products.filter((p) => p.id !== product.id && p.category !== product.category))
+        .slice(0, 4),
+    [products, product.id, product.category]
+  );
   const firstAvailableColour =
     product.colours.find((c) => c.available)?.name ?? product.colours[0]?.name ?? 'Default';
 
@@ -321,10 +334,71 @@ export function ProductDetailPage() {
               >
                 Buy Now
               </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                onClick={() => toggleWishlist(product.id)}
+              >
+                <Heart size={16} strokeWidth={1.6} fill={wishlisted ? 'currentColor' : 'none'} />
+                <span>{wishlisted ? 'Saved' : 'Wishlist'}</span>
+              </Button>
+            </div>
+
+            <Divider />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-4)' }}>
+              <div>
+                <span className="type-overline text-secondary">Category</span>
+                <p className="type-body-sm" style={{ marginTop: 'var(--space-1)' }}>{product.category}</p>
+              </div>
+              <div>
+                <span className="type-overline text-secondary">Availability</span>
+                <p className="type-body-sm" style={{ marginTop: 'var(--space-1)' }}>{product.stockLabel}</p>
+              </div>
+              {product.material && (
+                <div>
+                  <span className="type-overline text-secondary">Composition</span>
+                  <p className="type-body-sm" style={{ marginTop: 'var(--space-1)' }}>{product.material}</p>
+                </div>
+              )}
+              <div>
+                <span className="type-overline text-secondary">Reference</span>
+                <p className="type-body-sm" style={{ marginTop: 'var(--space-1)' }}>{product.id.toUpperCase()}</p>
+              </div>
             </div>
           </div>
         </div>
+
+        {relatedProducts.length > 0 && (
+          <div style={{ marginTop: 'var(--space-20)', paddingTop: 'var(--space-12)', borderTop: '1px solid var(--color-border-subtle)' }}>
+            <span className="type-overline text-secondary">You May Also Like</span>
+            <h2 className="type-h1" style={{ marginTop: 'var(--space-2)', marginBottom: 'var(--space-8)' }}>
+              Related Pieces
+            </h2>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                gap: 'var(--space-8) var(--space-6)',
+              }}
+            >
+              {relatedProducts.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  product={item}
+                  onQuickView={setQuickViewProduct}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </Container>
+
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
     </Section>
   );
 }

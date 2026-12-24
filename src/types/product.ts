@@ -33,4 +33,7 @@ export interface ProductItem {
   tags?: string[];
   createdAt: string;
   featured?: boolean;
+  editionCode?: string;
+  collectionTag?: string;
+  silhouetteNote?: string;
 }

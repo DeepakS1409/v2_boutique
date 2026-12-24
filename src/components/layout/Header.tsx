@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Search, Shield, ShoppingBag, User, X } from 'lucide-react';
+import { Heart, LogOut, Menu, Search, Shield, ShoppingBag, User, X } from 'lucide-react';
 import { Container } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useDevTestAuth } from '@/context/DevTestAuthContext';
+import { useWishlist } from '@/context/WishlistContext';
 import './Header.css';
 
 const NAV_ITEMS = [
   { label: 'Home', to: '/' },
-  { label: 'Collections', to: '/collections' },
+  { label: 'Shop', to: '/collections' },
+  { label: 'Outerwear', to: '/collections?category=Outerwear' },
+  { label: 'Dresses', to: '/collections?category=Dresses' },
+  { label: 'About Us', to: '/#story' },
 ];
 
 export function Header() {
@@ -18,6 +22,7 @@ export function Header() {
   const { user } = useAuth();
   const { isAuthenticated: isDevAuthed, logout: devLogout } = useDevTestAuth();
   const { totalItems, openCart } = useCart();
+  const { wishlistCount } = useWishlist();
 
   const handleDevLogout = () => {
     setMobileOpen(false);
@@ -71,9 +76,11 @@ export function Header() {
               <Search size={18} strokeWidth={1.5} />
               <span className="v2-header__action-label type-overline">Search</span>
             </Link>
-            <Link to="/admin/login" className="v2-header__icon-btn" aria-label="Admin Login">
-              <Shield size={17} strokeWidth={1.5} />
-              <span className="v2-header__action-label type-overline">Admin Login</span>
+            <Link to="/wishlist" className="v2-header__icon-btn" aria-label={`Wishlist with ${wishlistCount} items`}>
+              <Heart size={18} strokeWidth={1.5} />
+              <span className="v2-header__action-label type-overline">
+                Wishlist ({wishlistCount})
+              </span>
             </Link>
             {isDevAuthed ? (
               <button
@@ -93,7 +100,7 @@ export function Header() {
               >
                 <User size={18} strokeWidth={1.5} />
                 <span className="v2-header__action-label type-overline">
-                  {user ? 'My Account' : 'Log In'}
+                  {user ? 'Account' : 'Log In'}
                 </span>
               </Link>
             )}
@@ -114,26 +121,22 @@ export function Header() {
 
       {mobileOpen && (
         <div className="v2-mobile-drawer" role="dialog" aria-label="Mobile menu">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="v2-mobile-drawer__link"
+              onClick={() => setMobileOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
           <Link
-            to="/"
+            to="/wishlist"
             className="v2-mobile-drawer__link"
             onClick={() => setMobileOpen(false)}
           >
-            Home
-          </Link>
-          <Link
-            to="/collections"
-            className="v2-mobile-drawer__link"
-            onClick={() => setMobileOpen(false)}
-          >
-            Collections
-          </Link>
-          <Link
-            to="/collections"
-            className="v2-mobile-drawer__link"
-            onClick={() => setMobileOpen(false)}
-          >
-            Search
+            Wishlist ({wishlistCount})
           </Link>
           <button
             type="button"

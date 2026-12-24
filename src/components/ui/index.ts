@@ -10,5 +10,7 @@ export { Input } from './Input';
 export type { InputProps } from './Input';
 export { ProductCard } from './ProductCard';
 export type { ProductCardProps } from './ProductCard';
+export { QuickViewModal } from './QuickViewModal';
+export type { QuickViewModalProps } from './QuickViewModal';
 export { Section } from './Section';
 export type { SectionProps, SectionSpacing, SectionSurface } from './Section';

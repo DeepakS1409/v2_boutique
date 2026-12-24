@@ -1,16 +1,18 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Heart } from 'lucide-react';
+import { ArrowRight, Eye, Heart } from 'lucide-react';
+import { useWishlist } from '@/context/WishlistContext';
 import type { ProductItem } from '@/types/product';
 import { Badge } from './Badge';
 import './ProductCard.css';
 
 export interface ProductCardProps {
   product: ProductItem;
+  onQuickView?: (product: ProductItem) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
-  const [wishlisted, setWishlisted] = useState(false);
+export function ProductCard({ product, onQuickView }: ProductCardProps) {
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const wishlisted = isWishlisted(product.id);
 
   const formatMoney = (amount: number) =>
     new Intl.NumberFormat('en-US', {
@@ -30,12 +32,12 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <button
           type="button"
-          aria-label={wishlisted ? `Remove ${product.name} from saved` : `Save ${product.name}`}
+          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={wishlisted}
-          onClick={() => setWishlisted((prev) => !prev)}
+          onClick={() => toggleWishlist(product.id)}
           className={`v2-product-card__wishlist ${wishlisted ? 'v2-product-card__wishlist--active' : ''}`.trim()}
         >
-          <Heart size={15} strokeWidth={1.5} fill={wishlisted ? 'currentColor' : 'none'} />
+          <Heart size={15} strokeWidth={1.6} fill={wishlisted ? 'currentColor' : 'none'} />
         </button>
 
         <Link to={`/product/${product.slug}`} aria-label={product.name}>
@@ -53,6 +55,18 @@ export function ProductCard({ product }: ProductCardProps) {
             className="v2-product-card__img v2-product-card__img--secondary"
           />
         </Link>
+
+        {onQuickView && (
+          <button
+            type="button"
+            className="v2-product-card__quickview"
+            onClick={() => onQuickView(product)}
+            aria-label={`Quick view ${product.name}`}
+          >
+            <Eye size={14} strokeWidth={1.6} />
+            <span>Quick View</span>
+          </button>
+        )}
       </div>
 
       <div className="v2-product-card__meta">

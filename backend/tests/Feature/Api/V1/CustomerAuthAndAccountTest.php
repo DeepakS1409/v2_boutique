@@ -188,10 +188,12 @@ class CustomerAuthAndAccountTest extends TestCase
         $this->assertFalse(CustomerAddress::find($firstId)->is_default);
 
         // Other user cannot view, update, or delete owner's address
+        $this->app['auth']->forgetGuards();
         $this->withToken($otherToken)->getJson("/api/v1/account/addresses/{$firstId}")->assertNotFound();
         $this->withToken($otherToken)->deleteJson("/api/v1/account/addresses/{$firstId}")->assertNotFound();
 
         // Switch default back to first
+        $this->app['auth']->forgetGuards();
         $this->withToken($ownerToken)
             ->patchJson("/api/v1/account/addresses/{$firstId}/default")
             ->assertOk()

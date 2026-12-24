@@ -1,6 +1,6 @@
 .v2-announcement {
   background-color: var(--color-bg-dark);
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-inverse);
   padding: 0.45rem var(--gutter-x);
   text-align: center;
 }
@@ -9,14 +9,15 @@
   font-size: 0.625rem;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--color-secondary);
+  color: var(--color-text-inverse);
 }
 
 .v2-header {
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  background-color: rgba(16, 14, 13, 0.96);
+  background-color: rgba(250, 248, 245, 0.96);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-border-subtle);
   transition: background-color var(--duration-base) var(--ease-editorial);
 }
@@ -32,7 +33,7 @@
 .v2-header__nav {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-5);
 }
 
 .v2-header__link {

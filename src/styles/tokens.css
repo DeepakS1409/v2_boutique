@@ -1,55 +1,55 @@
 /* ==========================================================================
-   V2 BOUTIQUE — MIDNIGHT ATELIER Design System Tokens
-   Deep luxury dark editorial fashion, antique gold, warm ivory typography.
+   V2 BOUTIQUE — MODERN NEUTRAL Design System Tokens
+   International luxury fashion retail: warm ivory, soft beige, deep charcoal, subtle taupe.
    ========================================================================== */
 
 :root {
   /* ------------------------------------------------------------------------
-     1. COLOR PALETTE — MIDNIGHT ATELIER
+     1. COLOR PALETTE — MODERN NEUTRAL
      ------------------------------------------------------------------------ */
 
-  /* Brand & Primary Action (Antique Gold) */
-  --color-primary: #c5a46d;           /* Antique Gold */
-  --color-primary-hover: #d8bc8b;     /* Champagne Gold */
-  --color-primary-contrast: #100e0d;  /* Deep Espresso text on gold */
+  /* Brand & Primary Action (Deep Charcoal) */
+  --color-primary: #1c1b1a;           /* Deep Charcoal */
+  --color-primary-hover: #33312f;     /* Soft Charcoal Hover */
+  --color-primary-contrast: #faf8f5;  /* Warm Ivory text on charcoal */
 
-  /* Secondary & Accent */
-  --color-secondary: #d8bc8b;         /* Champagne Gold */
-  --color-secondary-hover: #c5a46d;   /* Antique Gold */
-  --color-secondary-soft: #2e241b;    /* Soft Gold-tinted dark surface */
-  --color-secondary-contrast: #f5f0e8;
+  /* Secondary & Accent (Subtle Taupe) */
+  --color-secondary: #9c8b7a;         /* Subtle Taupe */
+  --color-secondary-hover: #837261;   /* Deeper Taupe */
+  --color-secondary-soft: #efeae2;    /* Soft Taupe-Beige surface */
+  --color-secondary-contrast: #1c1b1a;
 
   /* Background & Surface Hierarchy */
-  --color-bg-primary: #100e0d;        /* Main Deep Espresso canvas */
-  --color-bg-secondary: #181412;      /* Secondary Editorial surface */
-  --color-bg-tertiary: #211b17;       /* Elevated / recessed surface */
-  --color-bg-elevated: #241e19;       /* Card & input surface */
-  --color-bg-hover: #30251c;          /* Interactive hover surface */
-  --color-bg-dark: #0a0908;           /* Deepest Noir footer surface */
-  --color-bg-overlay: rgba(10, 9, 8, 0.72);
+  --color-bg-primary: #faf8f5;        /* Warm Off-White / Ivory canvas */
+  --color-bg-secondary: #f2ece4;      /* Soft Beige section surface */
+  --color-bg-tertiary: #eae3d8;       /* Recessed / placeholder surface */
+  --color-bg-elevated: #ffffff;       /* Crisp White card & input surface */
+  --color-bg-hover: #f5efe7;          /* Interactive hover surface */
+  --color-bg-dark: #1c1b1a;           /* Deep Charcoal contrast surface */
+  --color-bg-overlay: rgba(28, 27, 26, 0.45);
 
   /* Text Hierarchy */
-  --color-text-primary: #f5f0e8;      /* Warm Ivory primary text */
-  --color-text-secondary: #b8ada0;    /* Soft Taupe secondary text */
-  --color-text-muted: #8d8175;        /* Muted Stone captions */
-  --color-text-inverse: #100e0d;      /* Dark text on gold/light */
-  --color-text-inverse-muted: #b8ada0;
+  --color-text-primary: #1c1b1a;      /* Deep Charcoal primary text */
+  --color-text-secondary: #686460;    /* Muted Grey secondary text */
+  --color-text-muted: #8e8882;        /* Warm Grey captions */
+  --color-text-inverse: #faf8f5;      /* Ivory text on dark charcoal */
+  --color-text-inverse-muted: #c8c1b8;
 
   /* Borders & Hairlines */
-  --color-border-subtle: #2a221c;     /* Delicate dark hairline */
-  --color-border-default: #3a3028;    /* Standard card/input border */
-  --color-border-strong: #c5a46d;     /* Active / focus gold border */
-  --color-border-inverse: #3a3028;
+  --color-border-subtle: #e9e4dc;     /* Delicate light hairline */
+  --color-border-default: #d4cec4;    /* Standard neutral border */
+  --color-border-strong: #1c1b1a;     /* Active / focus charcoal border */
+  --color-border-inverse: #383532;
 
-  /* Semantic Status Colors (tuned for dark luxury contrast) */
-  --color-success: #8cc4a2;
-  --color-success-bg: #18261e;
-  --color-warning: #e0b36a;
-  --color-warning-bg: #292014;
-  --color-error: #e58e85;
-  --color-error-bg: #2b1917;
-  --color-info: #8fb4cc;
-  --color-info-bg: #182229;
+  /* Semantic Status Colors (tuned for light Modern Neutral contrast) */
+  --color-success: #2b6b46;
+  --color-success-bg: #eaf4ee;
+  --color-warning: #8c5e14;
+  --color-warning-bg: #fbf4e6;
+  --color-error: #a93832;
+  --color-error-bg: #fbeceb;
+  --color-info: #2b5c7a;
+  --color-info-bg: #ebf2f7;
 
   /* ------------------------------------------------------------------------
      2. TYPOGRAPHY
@@ -129,11 +129,11 @@
   --radius-md: 8px;
   --radius-pill: 9999px;
 
-  /* Natural dark boutique shadows */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.42);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.55);
+  /* Soft natural neutral shadows */
+  --shadow-xs: 0 1px 2px rgba(28, 27, 26, 0.05);
+  --shadow-sm: 0 4px 12px rgba(28, 27, 26, 0.06);
+  --shadow-md: 0 12px 28px rgba(28, 27, 26, 0.08);
+  --shadow-lg: 0 20px 44px rgba(28, 27, 26, 0.12);
 
   /* Motion */
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);

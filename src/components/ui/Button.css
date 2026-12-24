@@ -82,21 +82,21 @@
 }
 
 .v2-btn--outline:hover:not(:disabled) {
-  background-color: var(--color-bg-hover);
+  background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-secondary);
+  color: var(--color-primary-contrast);
 }
 
 .v2-btn--outline-light {
   background-color: transparent;
-  color: var(--color-text-primary);
-  border-color: var(--color-border-default);
+  color: var(--color-text-inverse);
+  border-color: rgba(250, 248, 245, 0.55);
 }
 
 .v2-btn--outline-light:hover:not(:disabled) {
-  background-color: var(--color-primary);
-  color: var(--color-primary-contrast);
-  border-color: var(--color-primary);
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  border-color: var(--color-bg-elevated);
 }
 
 .v2-btn--ghost {
