@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { ALL_PRODUCTS } from '@/data/products';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { apiRequest, isApiConfigured } from '@/lib/apiClient';
 
 export interface CartItem {
   key: string;
@@ -75,72 +75,72 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [pendingGuestItems, setPendingGuestItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Persist guest cart in localStorage when logged out
   useEffect(() => {
     if (!user) {
       writeStoredCart(items);
     }
   }, [items, user]);
 
-  // Sync with customer_cart_items when user logs in (and Supabase is configured)
   useEffect(() => {
-    if (!user || !isSupabaseConfigured || !supabase) {
+    if (!user || !isApiConfigured) {
       setPendingGuestItems([]);
       return;
     }
 
     let active = true;
     const syncAccountCart = async () => {
-      const client = supabase;
-      if (!client) return;
+      try {
+        const data = await apiRequest<
+          {
+            productId: string;
+            slug: string;
+            name: string;
+            size: string;
+            colour: string;
+            quantity: number;
+          }[]
+        >('/cart', { method: 'GET', auth: true });
 
-      const { data, error } = await client
-        .from('customer_cart_items')
-        .select('product_id, slug, name, size, colour, quantity');
+        if (!active) return;
 
-      if (!active || error) return;
+        const dbItems: CartItem[] = (data ?? []).map((row) => {
+          const matched = ALL_PRODUCTS.find(
+            (p) => p.id === row.productId || p.slug === row.slug
+          );
+          return {
+            key: makeVariantKey(row.productId, row.size, row.colour),
+            productId: row.productId,
+            slug: row.slug,
+            name: row.name,
+            price: matched?.price ?? 0,
+            image: matched?.images[0] ?? '',
+            size: row.size,
+            colour: row.colour,
+            quantity: row.quantity,
+          };
+        });
 
-      const dbItems: CartItem[] = (data ?? []).map((row) => {
-        const matched = ALL_PRODUCTS.find((p) => p.id === row.product_id || p.slug === row.slug);
-        return {
-          key: makeVariantKey(row.product_id, row.size, row.colour),
-          productId: row.product_id,
-          slug: row.slug,
-          name: row.name,
-          price: matched?.price ?? 0,
-          image: matched?.images[0] ?? '',
-          size: row.size,
-          colour: row.colour,
-          quantity: row.quantity,
-        };
-      });
-
-      const guestItems = readStoredCart();
-      if (guestItems.length > 0 && dbItems.length === 0) {
-        // Automatically carry guest cart into empty account cart
-        await client.from('customer_cart_items').upsert(
-          guestItems.map((g) => ({
-            user_id: user.id,
-            product_id: g.productId,
-            slug: g.slug,
-            name: g.name,
-            size: g.size,
-            colour: g.colour,
-            quantity: g.quantity,
-          })),
-          { onConflict: 'user_id,product_id,size,colour' }
-        );
-        if (active) {
-          setItems(guestItems);
-          writeStoredCart([]);
-        }
-      } else if (guestItems.length > 0 && dbItems.length > 0) {
-        if (active) {
+        const guestItems = readStoredCart();
+        if (guestItems.length > 0 && dbItems.length === 0) {
+          await apiRequest('/cart/merge', {
+            method: 'POST',
+            auth: true,
+            body: { items: guestItems },
+          });
+          if (active) {
+            setItems(guestItems);
+            writeStoredCart([]);
+          }
+        } else if (guestItems.length > 0 && dbItems.length > 0) {
+          if (active) {
+            setItems(dbItems);
+            setPendingGuestItems(guestItems);
+          }
+        } else if (active) {
           setItems(dbItems);
-          setPendingGuestItems(guestItems);
         }
-      } else if (active) {
-        setItems(dbItems);
+      } catch {
+        // Keep local state if backend cart endpoint is not yet populated
       }
     };
 
@@ -162,19 +162,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
           ? Math.min(10, existing.quantity + input.quantity)
           : Math.min(10, input.quantity);
 
-        if (user && isSupabaseConfigured && supabase) {
-          void supabase.from('customer_cart_items').upsert(
-            {
-              user_id: user.id,
-              product_id: input.productId,
-              slug: input.slug,
-              name: input.name,
-              size: input.size,
-              colour: input.colour,
-              quantity: nextQty,
-            },
-            { onConflict: 'user_id,product_id,size,colour' }
-          );
+        if (user && isApiConfigured) {
+          void apiRequest('/cart/items', {
+            method: 'PUT',
+            auth: true,
+            body: { ...input, quantity: nextQty },
+          }).catch(() => {});
         }
 
         if (existing) {
@@ -190,30 +183,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQuantity = useCallback(
     (key: string, quantity: number) => {
+      const clamped = Math.max(0, Math.min(10, quantity));
       setItems((prev) => {
-        const target = prev.find((e) => e.key === key);
-        if (quantity <= 0) {
-          if (target && user && isSupabaseConfigured && supabase) {
-            void supabase
-              .from('customer_cart_items')
-              .delete()
-              .eq('user_id', user.id)
-              .eq('product_id', target.productId)
-              .eq('size', target.size)
-              .eq('colour', target.colour);
+        const target = prev.find((entry) => entry.key === key);
+        if (target && user && isApiConfigured) {
+          if (clamped === 0) {
+            void apiRequest('/cart/items', {
+              method: 'DELETE',
+              auth: true,
+              body: {
+                productId: target.productId,
+                size: target.size,
+                colour: target.colour,
+              },
+            }).catch(() => {});
+          } else {
+            void apiRequest('/cart/items', {
+              method: 'PUT',
+              auth: true,
+              body: {
+                productId: target.productId,
+                slug: target.slug,
+                name: target.name,
+                size: target.size,
+                colour: target.colour,
+                quantity: clamped,
+              },
+            }).catch(() => {});
           }
-          return prev.filter((entry) => entry.key !== key);
         }
 
-        const clamped = Math.min(10, quantity);
-        if (target && user && isSupabaseConfigured && supabase) {
-          void supabase
-            .from('customer_cart_items')
-            .update({ quantity: clamped })
-            .eq('user_id', user.id)
-            .eq('product_id', target.productId)
-            .eq('size', target.size)
-            .eq('colour', target.colour);
+        if (clamped === 0) {
+          return prev.filter((entry) => entry.key !== key);
         }
         return prev.map((entry) =>
           entry.key === key ? { ...entry, quantity: clamped } : entry
@@ -225,36 +226,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removeItem = useCallback(
     (key: string) => {
-      setItems((prev) => {
-        const target = prev.find((e) => e.key === key);
-        if (target && user && isSupabaseConfigured && supabase) {
-          void supabase
-            .from('customer_cart_items')
-            .delete()
-            .eq('user_id', user.id)
-            .eq('product_id', target.productId)
-            .eq('size', target.size)
-            .eq('colour', target.colour);
-        }
-        return prev.filter((entry) => entry.key !== key);
-      });
+      updateQuantity(key, 0);
     },
-    [user]
+    [updateQuantity]
   );
 
   const clearCart = useCallback(() => {
     setItems([]);
-    if (user && isSupabaseConfigured && supabase) {
-      void supabase.from('customer_cart_items').delete().eq('user_id', user.id);
+    if (user && isApiConfigured) {
+      void apiRequest('/cart', { method: 'DELETE', auth: true }).catch(() => {});
     } else {
       writeStoredCart([]);
     }
   }, [user]);
 
   const mergeGuestCart = useCallback(async () => {
-    if (pendingGuestItems.length === 0) return;
+    if (!user || !isApiConfigured || pendingGuestItems.length === 0) return;
+
     const mergedMap = new Map<string, CartItem>();
-    for (const item of items) mergedMap.set(item.key, item);
+    for (const item of items) {
+      mergedMap.set(item.key, item);
+    }
     for (const guest of pendingGuestItems) {
       const existing = mergedMap.get(guest.key);
       if (existing) {
@@ -266,26 +258,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
         mergedMap.set(guest.key, guest);
       }
     }
+
     const merged = Array.from(mergedMap.values());
+    await apiRequest('/cart/merge', {
+      method: 'POST',
+      auth: true,
+      body: { items: merged },
+    }).catch(() => {});
+
     setItems(merged);
     setPendingGuestItems([]);
     writeStoredCart([]);
-
-    if (user && isSupabaseConfigured && supabase) {
-      await supabase.from('customer_cart_items').upsert(
-        merged.map((m) => ({
-          user_id: user.id,
-          product_id: m.productId,
-          slug: m.slug,
-          name: m.name,
-          size: m.size,
-          colour: m.colour,
-          quantity: m.quantity,
-        })),
-        { onConflict: 'user_id,product_id,size,colour' }
-      );
-    }
-  }, [items, pendingGuestItems, user]);
+  }, [user, items, pendingGuestItems]);
 
   const dismissGuestMerge = useCallback(() => {
     setPendingGuestItems([]);
@@ -302,7 +286,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items]
   );
 
-  const value = useMemo(
+  const value = useMemo<CartContextValue>(
     () => ({
       items,
       totalItems,
@@ -341,7 +325,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 export function useCart(): CartContextValue {
   const ctx = useContext(CartContext);
   if (!ctx) {
-    throw new Error('useCart must be used within a CartProvider');
+    throw new Error('useCart must be used within a CartProvider.');
   }
   return ctx;
 }

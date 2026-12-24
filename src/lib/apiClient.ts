@@ -1,0 +1,85 @@
+const TOKEN_STORAGE_KEY = 'v2_boutique_auth_token';
+
+const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+
+export const API_BASE_URL = rawBaseUrl ? rawBaseUrl.replace(/\/+$/, '') : '';
+
+export const isApiConfigured = Boolean(
+  API_BASE_URL && !API_BASE_URL.includes('your-api-domain')
+);
+
+export function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
+  body?: unknown;
+  auth?: boolean;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {}
+): Promise<T> {
+  if (!isApiConfigured) {
+    throw new Error(
+      'Backend API is not configured. Please set VITE_API_BASE_URL in .env.local.'
+    );
+  }
+
+  const { body, auth = false, headers: customHeaders, ...rest } = options;
+  const headers = new Headers(customHeaders);
+
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (!isFormData && body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (auth) {
+    const token = getAuthToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+  }
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+    ...rest,
+    headers,
+    body:
+      body === undefined
+        ? undefined
+        : isFormData
+          ? (body as FormData)
+          : JSON.stringify(body),
+  });
+
+  const payload = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      (payload && typeof payload.message === 'string' && payload.message) ||
+      `Request failed (${response.status}).`;
+    throw new Error(message);
+  }
+
+  return (payload && 'data' in payload ? payload.data : payload) as T;
+}

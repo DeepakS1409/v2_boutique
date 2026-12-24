@@ -1,6 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { apiRequest } from '@/lib/apiClient';
 
-const BUCKET_NAME = 'product-images';
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -30,45 +29,31 @@ export async function uploadProductImage(
   file: File,
   previousStoragePath?: string
 ): Promise<UploadProductImageResult> {
-  if (!supabase) {
-    throw new Error('Supabase is not configured.');
-  }
-
   const validationError = validateProductImageFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-  const storagePath = `products/${productId}/photo-${position}-${Date.now()}.${ext}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET_NAME)
-    .upload(storagePath, file, {
-      cacheControl: '31536000',
-      upsert: false,
-      contentType: file.type,
-    });
-
-  if (uploadError) {
-    throw new Error('Could not upload the image. Please check your admin sign-in.');
+  const formData = new FormData();
+  formData.append('productId', productId);
+  formData.append('position', String(position));
+  formData.append('file', file);
+  if (previousStoragePath) {
+    formData.append('previousStoragePath', previousStoragePath);
   }
 
-  const { data: publicData } = supabase.storage
-    .from(BUCKET_NAME)
-    .getPublicUrl(storagePath);
-
-  if (previousStoragePath && previousStoragePath !== storagePath) {
-    await supabase.storage.from(BUCKET_NAME).remove([previousStoragePath]);
-  }
-
-  return {
-    imageUrl: publicData.publicUrl,
-    storagePath,
-  };
+  return apiRequest<UploadProductImageResult>('/admin/storage/product-image', {
+    method: 'POST',
+    auth: true,
+    body: formData,
+  });
 }
 
 export async function deleteProductImageFromStorage(storagePath: string): Promise<void> {
-  if (!supabase || !storagePath) return;
-  await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+  if (!storagePath) return;
+  await apiRequest('/admin/storage/product-image', {
+    method: 'DELETE',
+    auth: true,
+    body: { storagePath },
+  });
 }

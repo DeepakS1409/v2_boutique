@@ -1,5 +1,26 @@
-import type { Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import {
+  apiRequest,
+  getAuthToken,
+  isApiConfigured,
+  setAuthToken,
+} from '@/lib/apiClient';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName?: string;
+  mobileNumber?: string | null;
+  role?: 'customer' | 'staff' | 'admin';
+  user_metadata?: {
+    full_name?: string;
+    mobile_number?: string | null;
+  };
+}
+
+export interface AuthSession {
+  token: string;
+  user: AuthUser;
+}
 
 export interface RegisterInput {
   fullName: string;
@@ -13,112 +34,113 @@ export interface LoginInput {
   password: string;
 }
 
-function mapAuthError(rawMessage: string): string {
-  const msg = rawMessage.toLowerCase();
-  if (msg.includes('invalid login credentials')) {
-    return 'Email or password is incorrect. Please try again.';
-  }
-  if (msg.includes('already registered') || msg.includes('already exists')) {
-    return 'An account with this email already exists. Please log in.';
-  }
-  if (msg.includes('password should be at least')) {
-    return 'Please choose a password with at least 6 characters.';
-  }
-  if (msg.includes('unable to validate email') || msg.includes('invalid email')) {
-    return 'Please enter a valid email address.';
-  }
-  if (msg.includes('email not confirmed')) {
-    return 'Please check your email and click the confirmation link before logging in.';
-  }
-  if (msg.includes('rate limit')) {
-    return 'Too many attempts. Please wait a moment and try again.';
-  }
-  return 'Something went wrong. Please try again.';
+const AUTH_EVENT_NAME = 'v2-auth-change';
+
+export function emitAuthChange(session: AuthSession | null): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(AUTH_EVENT_NAME, { detail: session }));
 }
 
-function requireSupabase() {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error(
-      'Customer sign-in is not connected yet. Please add your Supabase details in .env.local.'
-    );
-  }
-  return supabase;
+export function onAuthChange(
+  listener: (session: AuthSession | null) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => {
+    const custom = event as CustomEvent<AuthSession | null>;
+    listener(custom.detail ?? null);
+  };
+  window.addEventListener(AUTH_EVENT_NAME, handler);
+  return () => window.removeEventListener(AUTH_EVENT_NAME, handler);
 }
 
-export async function getCurrentSession(): Promise<Session | null> {
-  if (!isSupabaseConfigured || !supabase) return null;
-  const { data } = await supabase.auth.getSession();
-  return data.session;
+export async function getCurrentSession(): Promise<AuthSession | null> {
+  if (!isApiConfigured) return null;
+  const token = getAuthToken();
+  if (!token) return null;
+
+  try {
+    const user = await apiRequest<AuthUser>('/auth/me', {
+      method: 'GET',
+      auth: true,
+    });
+    return { token, user };
+  } catch {
+    setAuthToken(null);
+    return null;
+  }
 }
 
 export async function registerCustomer(input: RegisterInput): Promise<{
-  user: User | null;
+  user: AuthUser | null;
   needsEmailConfirmation: boolean;
 }> {
-  const client = requireSupabase();
-  const { data, error } = await client.auth.signUp({
-    email: input.email.trim(),
-    password: input.password,
-    options: {
-      data: {
-        full_name: input.fullName.trim(),
-        mobile_number: input.mobileNumber?.trim() || null,
-      },
+  const result = await apiRequest<{
+    token?: string;
+    user: AuthUser;
+    needsEmailConfirmation?: boolean;
+  }>('/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: input.fullName.trim(),
+      email: input.email.trim(),
+      mobileNumber: input.mobileNumber?.trim() || null,
+      password: input.password,
     },
   });
 
-  if (error) {
-    throw new Error(mapAuthError(error.message));
-  }
-
-  // Supabase returns empty identities when email is already registered (with confirmation enabled)
-  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    throw new Error('An account with this email already exists. Please log in.');
+  if (result.token) {
+    setAuthToken(result.token);
+    emitAuthChange({ token: result.token, user: result.user });
   }
 
   return {
-    user: data.user,
-    needsEmailConfirmation: !data.session,
+    user: result.user ?? null,
+    needsEmailConfirmation: Boolean(result.needsEmailConfirmation),
   };
 }
 
-export async function loginCustomer(input: LoginInput): Promise<Session | null> {
-  const client = requireSupabase();
-  const { data, error } = await client.auth.signInWithPassword({
-    email: input.email.trim(),
-    password: input.password,
-  });
+export async function loginCustomer(
+  input: LoginInput
+): Promise<AuthSession | null> {
+  const result = await apiRequest<{ token: string; user: AuthUser }>(
+    '/auth/login',
+    {
+      method: 'POST',
+      body: {
+        email: input.email.trim(),
+        password: input.password,
+      },
+    }
+  );
 
-  if (error) {
-    throw new Error(mapAuthError(error.message));
-  }
-
-  return data.session;
+  const session: AuthSession = { token: result.token, user: result.user };
+  setAuthToken(result.token);
+  emitAuthChange(session);
+  return session;
 }
 
 export async function logoutCustomer(): Promise<void> {
-  if (!isSupabaseConfigured || !supabase) return;
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    throw new Error('Could not log out right now. Please try again.');
+  try {
+    if (isApiConfigured && getAuthToken()) {
+      await apiRequest('/auth/logout', { method: 'POST', auth: true });
+    }
+  } finally {
+    setAuthToken(null);
+    emitAuthChange(null);
   }
 }
 
 export async function sendPasswordResetEmail(email: string): Promise<void> {
-  const client = requireSupabase();
-  const redirectTo = `${window.location.origin}/reset-password`;
-  const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo,
+  await apiRequest('/auth/forgot-password', {
+    method: 'POST',
+    body: { email: email.trim() },
   });
-  if (error) {
-    throw new Error(mapAuthError(error.message));
-  }
 }
 
 export async function updateCustomerPassword(newPassword: string): Promise<void> {
-  const client = requireSupabase();
-  const { error } = await client.auth.updateUser({ password: newPassword });
-  if (error) {
-    throw new Error(mapAuthError(error.message));
-  }
+  await apiRequest('/auth/reset-password', {
+    method: 'POST',
+    auth: true,
+    body: { password: newPassword },
+  });
 }

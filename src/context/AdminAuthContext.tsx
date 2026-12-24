@@ -7,16 +7,16 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { User } from '@supabase/supabase-js';
 import { useAuth } from '@/context/AuthContext';
 import {
-  loginAdminWithSupabase,
-  logoutAdminWithSupabase,
+  loginAdmin as loginAdminService,
+  logoutAdmin as logoutAdminService,
   verifyAdminRole,
 } from '@/services/adminAuthService';
+import type { AuthUser } from '@/services/authService';
 
 interface AdminAuthContextValue {
-  adminUser: User | null;
+  adminUser: AuthUser | null;
   isAdmin: boolean;
   loading: boolean;
   isConfigured: boolean;
@@ -75,12 +75,12 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [user, authLoading, isConfigured]);
 
   const loginAdmin = useCallback(async (email: string, password: string) => {
-    await loginAdminWithSupabase(email, password);
+    await loginAdminService(email, password);
     setIsAdmin(true);
   }, []);
 
   const logoutAdmin = useCallback(async () => {
-    await logoutAdminWithSupabase();
+    await logoutAdminService();
     setIsAdmin(false);
   }, []);
 
@@ -94,18 +94,29 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       logoutAdmin,
       refreshAdminStatus,
     }),
-    [user, isAdmin, authLoading, checkingAdmin, isConfigured, loginAdmin, logoutAdmin, refreshAdminStatus]
+    [
+      isAdmin,
+      user,
+      authLoading,
+      checkingAdmin,
+      isConfigured,
+      loginAdmin,
+      logoutAdmin,
+      refreshAdminStatus,
+    ]
   );
 
   return (
-    <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>
+    <AdminAuthContext.Provider value={value}>
+      {children}
+    </AdminAuthContext.Provider>
   );
 }
 
 export function useAdminAuth(): AdminAuthContextValue {
   const ctx = useContext(AdminAuthContext);
   if (!ctx) {
-    throw new Error('useAdminAuth must be used within an AdminAuthProvider');
+    throw new Error('useAdminAuth must be used within an AdminAuthProvider.');
   }
   return ctx;
 }

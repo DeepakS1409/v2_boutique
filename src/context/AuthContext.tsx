@@ -7,15 +7,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isApiConfigured } from '@/lib/apiClient';
 import {
   getCurrentSession,
   loginCustomer,
   logoutCustomer,
+  onAuthChange,
   registerCustomer,
   sendPasswordResetEmail,
   updateCustomerPassword,
+  type AuthSession,
+  type AuthUser,
   type LoginInput,
   type RegisterInput,
 } from '@/services/authService';
@@ -27,8 +29,8 @@ import {
 } from '@/services/mobileAuthService';
 
 interface AuthContextValue {
-  user: User | null;
-  session: Session | null;
+  user: AuthUser | null;
+  session: AuthSession | null;
   loading: boolean;
   isConfigured: boolean;
   signIn: (input: LoginInput) => Promise<void>;
@@ -43,11 +45,11 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [loading, setLoading] = useState<boolean>(isApiConfigured);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isApiConfigured) {
       setLoading(false);
       return;
     }
@@ -64,14 +66,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) setLoading(false);
       });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const unsubscribe = onAuthChange((nextSession) => {
       setSession(nextSession);
       setLoading(false);
     });
 
     return () => {
       active = false;
-      listener.subscription.unsubscribe();
+      unsubscribe();
     };
   }, []);
 
@@ -95,7 +97,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await logoutCustomer();
-    setSession(null);
   }, []);
 
   const requestPasswordReset = useCallback(async (email: string) => {
@@ -111,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       session,
       loading,
-      isConfigured: isSupabaseConfigured,
+      isConfigured: isApiConfigured,
       signIn,
       signUp,
       signInMobile,
@@ -139,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error('useAuth must be used within an AuthProvider.');
   }
   return ctx;
 }
