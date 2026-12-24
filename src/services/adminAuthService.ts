@@ -1,35 +1,66 @@
-import { apiRequest, getAuthToken, isApiConfigured } from '@/lib/apiClient';
-import { loginCustomer, logoutCustomer } from '@/services/authService';
+import {
+  apiRequest,
+  getAuthToken,
+  isApiConfigured,
+  setAuthToken,
+} from '@/lib/apiClient';
+import { emitAuthChange, type AuthUser } from '@/services/authService';
 
-export async function verifyAdminRole(): Promise<boolean> {
+export async function fetchAdminMe(): Promise<AuthUser | null> {
   if (!isApiConfigured || !getAuthToken()) {
-    return false;
+    return null;
   }
 
   try {
-    const result = await apiRequest<{ isAdmin: boolean }>('/admin/verify', {
+    const user = await apiRequest<AuthUser>('/admin/me', {
       method: 'GET',
       auth: true,
     });
-    return Boolean(result?.isAdmin);
+    if (user && user.role === 'super_admin') {
+      return user;
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export async function verifyAdminRole(): Promise<boolean> {
+  const adminUser = await fetchAdminMe();
+  return Boolean(adminUser);
 }
 
 export async function loginAdmin(
-  email: string,
+  identifier: string,
   password: string
-): Promise<void> {
-  await loginCustomer({ email, password });
+): Promise<AuthUser> {
+  const result = await apiRequest<{ token: string; user: AuthUser }>(
+    '/admin/login',
+    {
+      method: 'POST',
+      body: {
+        identifier: identifier.trim(),
+        password,
+      },
+    }
+  );
 
-  const isAdmin = await verifyAdminRole();
-  if (!isAdmin) {
-    await logoutCustomer();
-    throw new Error('This account does not have admin access.');
+  if (!result?.token || !result?.user || result.user.role !== 'super_admin') {
+    throw new Error('This account does not have Super Admin access.');
   }
+
+  setAuthToken(result.token);
+  emitAuthChange({ token: result.token, user: result.user });
+  return result.user;
 }
 
 export async function logoutAdmin(): Promise<void> {
-  await logoutCustomer();
+  try {
+    if (isApiConfigured && getAuthToken()) {
+      await apiRequest('/admin/logout', { method: 'POST', auth: true });
+    }
+  } finally {
+    setAuthToken(null);
+    emitAuthChange(null);
+  }
 }

@@ -1,21 +1,72 @@
-import { useState } from 'react';
-import { Eye } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Eye,
+  PackageCheck,
+  RefreshCw,
+  Truck,
+  XCircle,
+} from 'lucide-react';
 import { Badge, Button, Divider } from '@/components/ui';
-import { useAdmin } from '@/context/AdminContext';
-import type { AdminOrderRecord } from '@/data/adminSampleData';
+import {
+  fetchAdminOrders,
+  updateAdminOrderStatus,
+  type AdminOrderDto,
+  type AdminWorkflowStatus,
+  type NextOrderActionStatus,
+} from '@/services/adminOrderService';
 
-const ORDER_STATUSES: AdminOrderRecord['orderStatus'][] = [
-  'Pending',
-  'Confirmed',
-  'Processing',
-  'Shipped',
-  'Delivered',
-  'Cancelled',
-];
+interface NextActionConfig {
+  label: string;
+  nextStatus: NextOrderActionStatus;
+}
+
+const NEXT_ACTION_BY_STATUS: Partial<Record<AdminWorkflowStatus, NextActionConfig>> = {
+  new: { label: 'Accept Order', nextStatus: 'accepted' },
+  pending: { label: 'Accept Order', nextStatus: 'accepted' },
+  confirmed: { label: 'Accept Order', nextStatus: 'accepted' },
+  accepted: { label: 'Packed', nextStatus: 'packed' },
+  packed: { label: 'Dispatch', nextStatus: 'dispatched' },
+  dispatched: { label: 'Mark as Delivered', nextStatus: 'delivered' },
+};
+
+const STATUS_DISPLAY: Record<AdminWorkflowStatus, string> = {
+  new: 'New',
+  pending: 'New',
+  confirmed: 'New',
+  accepted: 'Accepted',
+  packed: 'Packed',
+  dispatched: 'Dispatched',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
 
 export function AdminOrdersPage() {
-  const { orders, updateOrderStatus } = useAdmin();
+  const [orders, setOrders] = useState<AdminOrderDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAdminOrders();
+      setOrders(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not load orders from MongoDB.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOrders();
+  }, [loadOrders]);
 
   const selectedOrder = orders.find((o) => o.id === selectedOrderId) ?? null;
 
@@ -26,100 +77,285 @@ export function AdminOrdersPage() {
       maximumFractionDigits: 0,
     }).format(amount);
 
+  const handleAdvanceStatus = async (order: AdminOrderDto) => {
+    const nextAction = NEXT_ACTION_BY_STATUS[order.orderStatus];
+    if (!nextAction || updatingOrderId) return;
+
+    setUpdatingOrderId(order.id);
+    setFeedback(null);
+
+    try {
+      const updated = await updateAdminOrderStatus(order.id, nextAction.nextStatus);
+      setOrders((prev) =>
+        prev.map((entry) => (entry.id === updated.id ? updated : entry))
+      );
+      setFeedback({
+        type: 'success',
+        text: `Order ${updated.orderNumber} updated to ${STATUS_DISPLAY[updated.orderStatus]}.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Could not update order status. Please try again.',
+      });
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const renderActionControl = (order: AdminOrderDto) => {
+    const nextAction = NEXT_ACTION_BY_STATUS[order.orderStatus];
+    const isBusy = updatingOrderId === order.id;
+
+    if (order.orderStatus === 'delivered') {
+      return (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            color: 'var(--color-success)',
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+          }}
+        >
+          <CheckCircle2 size={15} />
+          <span>Completed</span>
+        </span>
+      );
+    }
+
+    if (order.orderStatus === 'cancelled') {
+      return (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            color: 'var(--color-error)',
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+          }}
+        >
+          <XCircle size={15} />
+          <span>Cancelled</span>
+        </span>
+      );
+    }
+
+    if (!nextAction) return null;
+
+    const icon =
+      nextAction.nextStatus === 'packed' ? (
+        <PackageCheck size={14} />
+      ) : nextAction.nextStatus === 'dispatched' ? (
+        <Truck size={14} />
+      ) : nextAction.nextStatus === 'delivered' ? (
+        <CheckCircle2 size={14} />
+      ) : undefined;
+
+    return (
+      <Button
+        type="button"
+        variant="primary"
+        size="sm"
+        disabled={Boolean(updatingOrderId)}
+        leftIcon={icon}
+        onClick={() => void handleAdvanceStatus(order)}
+      >
+        {isBusy ? 'Updating...' : nextAction.label}
+      </Button>
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="v2-admin-card" aria-busy="true">
+        <p style={{ color: 'var(--admin-text-muted)' }}>Loading orders...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="v2-admin-card" role="alert">
+        <div className="v2-admin-alert v2-admin-alert--error">{error}</div>
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={<RefreshCw size={14} />}
+            onClick={() => void loadOrders()}
+          >
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
-      <p className="type-body-sm text-secondary">
-        Sample order list for UI testing. Payment statuses are read-only in this preview.
-      </p>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 'var(--space-3)',
+        }}
+      >
+        <p style={{ fontSize: '0.875rem', color: 'var(--admin-text-muted)' }}>
+          Process orders sequentially: Accept Order → Packed → Dispatch → Mark as Delivered.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          leftIcon={<RefreshCw size={14} />}
+          onClick={() => void loadOrders()}
+        >
+          Refresh Orders
+        </Button>
+      </div>
+
+      {feedback && (
+        <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          className={`v2-admin-alert ${
+            feedback.type === 'error'
+              ? 'v2-admin-alert--error'
+              : 'v2-admin-alert--success'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
 
       {selectedOrder && (
         <div className="v2-admin-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 'var(--space-3)',
+            }}
+          >
             <div>
-              <span className="type-overline text-accent">Order Details (Sample)</span>
-              <h2 className="type-h3">{selectedOrder.orderNumber}</h2>
+              <span className="type-overline" style={{ color: 'var(--admin-accent)' }}>
+                Order Details
+              </span>
+              <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>
+                {selectedOrder.orderNumber}
+              </h2>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setSelectedOrderId(null)}>
-              Close
-            </Button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              {renderActionControl(selectedOrder)}
+              <Button variant="outline" size="sm" onClick={() => setSelectedOrderId(null)}>
+                Close
+              </Button>
+            </div>
           </div>
           <Divider />
-          <p className="type-body-sm">
-            <strong>Customer:</strong> {selectedOrder.customerName} · <strong>City:</strong>{' '}
-            {selectedOrder.deliveryCity}
-          </p>
-          <p className="type-body-sm text-secondary">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)', fontSize: '0.875rem' }}>
+            <div>
+              <strong>Customer:</strong> {selectedOrder.customerName}
+              {selectedOrder.customerMobile ? ` (${selectedOrder.customerMobile})` : ''}
+            </div>
+            <div>
+              <strong>City:</strong> {selectedOrder.deliveryCity}
+            </div>
+            <div>
+              <strong>Payment:</strong> {selectedOrder.paymentMethod.toUpperCase()} ({selectedOrder.paymentStatus})
+            </div>
+            <div>
+              <strong>Current Status:</strong> {STATUS_DISPLAY[selectedOrder.orderStatus]}
+            </div>
+          </div>
+          <p style={{ fontSize: '0.875rem', color: 'var(--admin-text-muted)' }}>
             <strong>Items:</strong> {selectedOrder.itemsSummary}
           </p>
-          <p className="type-body-sm">
-            <strong>Total:</strong> {formatMoney(selectedOrder.totalAmount)} ·{' '}
-            <strong>Payment:</strong> {selectedOrder.paymentStatus}
+          <p style={{ fontSize: '0.875rem' }}>
+            <strong>Total:</strong> {formatMoney(selectedOrder.totalAmount)}
           </p>
         </div>
       )}
 
-      <div className="v2-admin-table-wrap">
-        <table className="v2-admin-table">
-          <thead>
-            <tr>
-              <th>Order ID</th>
-              <th>Customer</th>
-              <th>Date</th>
-              <th>Items</th>
-              <th>Total</th>
-              <th>Payment</th>
-              <th>Order Status</th>
-              <th>Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id}>
-                <td>
-                  <strong>{order.orderNumber}</strong>
-                </td>
-                <td>{order.customerName}</td>
-                <td>{order.orderDate}</td>
-                <td className="text-secondary">{order.itemsSummary}</td>
-                <td>{formatMoney(order.totalAmount)}</td>
-                <td>
-                  <Badge variant="outline">{order.paymentStatus}</Badge>
-                </td>
-                <td>
-                  <select
-                    aria-label={`Order status for ${order.orderNumber}`}
-                    value={order.orderStatus}
-                    onChange={(e) =>
-                      updateOrderStatus(
-                        order.id,
-                        e.target.value as AdminOrderRecord['orderStatus']
-                      )
-                    }
-                    className="v2-field__input"
-                    style={{ height: '2.35rem', width: 'auto' }}
-                  >
-                    {ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<Eye size={14} />}
-                    onClick={() => setSelectedOrderId(order.id)}
-                  >
-                    View
-                  </Button>
-                </td>
+      {orders.length === 0 ? (
+        <div className="v2-admin-card">
+          <p style={{ fontSize: '0.875rem', color: 'var(--admin-text-muted)' }}>
+            No orders have been placed yet. Once customers complete checkout, orders will appear here for processing.
+          </p>
+        </div>
+      ) : (
+        <div className="v2-admin-table-wrap">
+          <table className="v2-admin-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Action</th>
+                <th>Details</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <strong>{order.orderNumber}</strong>
+                  </td>
+                  <td>{order.customerName}</td>
+                  <td>
+                    {order.createdAt
+                      ? new Date(order.createdAt).toLocaleDateString()
+                      : '—'}
+                  </td>
+                  <td style={{ color: 'var(--admin-text-muted)', maxWidth: '16rem' }}>
+                    {order.itemsSummary}
+                  </td>
+                  <td>
+                    <strong>{formatMoney(order.totalAmount)}</strong>
+                  </td>
+                  <td>
+                    <Badge variant="outline">{order.paymentStatus}</Badge>
+                  </td>
+                  <td>
+                    <Badge
+                      variant={
+                        order.orderStatus === 'delivered' ? 'dark' : 'accent'
+                      }
+                    >
+                      {STATUS_DISPLAY[order.orderStatus]}
+                    </Badge>
+                  </td>
+                  <td>{renderActionControl(order)}</td>
+                  <td>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Eye size={14} />}
+                      onClick={() => setSelectedOrderId(order.id)}
+                    >
+                      View
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }

@@ -29,6 +29,35 @@ class AddressController extends Controller
         $validated = $request->validated();
         $user = $request->user();
 
+        $fullName = trim($validated['full_name']);
+        $mobileNumber = trim($validated['mobile_number']);
+        $houseFlat = trim($validated['house_flat']);
+        $street = trim($validated['street']);
+        $area = trim($validated['area']);
+        $city = trim($validated['city']);
+        $state = trim($validated['state']);
+        $pinCode = trim($validated['pin_code']);
+
+        // Prevent accidental duplicate address creation on repeat submissions
+        $existing = $user->addresses()
+            ->where('full_name', $fullName)
+            ->where('mobile_number', $mobileNumber)
+            ->where('house_flat', $houseFlat)
+            ->where('street', $street)
+            ->where('area', $area)
+            ->where('city', $city)
+            ->where('state', $state)
+            ->where('pin_code', $pinCode)
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Address already saved.',
+                'data' => new AddressResource($existing),
+            ], 200);
+        }
+
         $hasAny = $user->addresses()->exists();
         $makeDefault = (bool) ($validated['is_default'] ?? ! $hasAny);
 
@@ -37,14 +66,14 @@ class AddressController extends Controller
         }
 
         $address = $user->addresses()->create([
-            'full_name' => trim($validated['full_name']),
-            'mobile_number' => trim($validated['mobile_number']),
-            'house_flat' => trim($validated['house_flat']),
-            'street' => trim($validated['street']),
-            'area' => trim($validated['area']),
-            'city' => trim($validated['city']),
-            'state' => trim($validated['state']),
-            'pin_code' => trim($validated['pin_code']),
+            'full_name' => $fullName,
+            'mobile_number' => $mobileNumber,
+            'house_flat' => $houseFlat,
+            'street' => $street,
+            'area' => $area,
+            'city' => $city,
+            'state' => $state,
+            'pin_code' => $pinCode,
             'country' => trim($validated['country'] ?? 'India'),
             'landmark' => isset($validated['landmark']) ? trim($validated['landmark']) : null,
             'is_default' => $makeDefault,

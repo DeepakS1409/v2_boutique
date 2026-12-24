@@ -8,9 +8,10 @@ import {
 export interface AuthUser {
   id: string;
   email: string;
+  name?: string;
   fullName?: string;
   mobileNumber?: string | null;
-  role?: 'customer' | 'staff' | 'admin';
+  role?: 'customer' | 'staff' | 'admin' | 'super_admin';
   user_metadata?: {
     full_name?: string;
     mobile_number?: string | null;

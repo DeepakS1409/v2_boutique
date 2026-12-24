@@ -78,6 +78,16 @@ const AdminSettingsPage = lazy(() =>
     default: m.AdminSettingsPage,
   }))
 );
+const AdminPaymentsPage = lazy(() =>
+  import('@/pages/admin/AdminPaymentsPage').then((m) => ({
+    default: m.AdminPaymentsPage,
+  }))
+);
+const AdminAnalyticsPage = lazy(() =>
+  import('@/pages/admin/AdminAnalyticsPage').then((m) => ({
+    default: m.AdminAnalyticsPage,
+  }))
+);
 
 function RouteFallback() {
   return (
@@ -237,6 +247,22 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <AdminSettingsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'payments',
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <AdminPaymentsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'analytics',
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <AdminAnalyticsPage />
           </Suspense>
         ),
       },

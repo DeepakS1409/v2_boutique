@@ -9,9 +9,9 @@ import {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import {
+  fetchAdminMe,
   loginAdmin as loginAdminService,
   logoutAdmin as logoutAdminService,
-  verifyAdminRole,
 } from '@/services/adminAuthService';
 import type { AuthUser } from '@/services/authService';
 
@@ -40,7 +40,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
     setCheckingAdmin(true);
     try {
-      const verified = await verifyAdminRole();
+      const admin = await fetchAdminMe();
+      const verified = Boolean(admin && admin.role === 'super_admin');
       setIsAdmin(verified);
       return verified;
     } finally {
@@ -58,9 +59,9 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
     let active = true;
     setCheckingAdmin(true);
-    verifyAdminRole()
-      .then((verified) => {
-        if (active) setIsAdmin(verified);
+    fetchAdminMe()
+      .then((admin) => {
+        if (active) setIsAdmin(Boolean(admin && admin.role === 'super_admin'));
       })
       .catch(() => {
         if (active) setIsAdmin(false);

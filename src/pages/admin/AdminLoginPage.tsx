@@ -9,7 +9,7 @@ export function AdminLoginPage() {
   const { isAdmin, loading, isConfigured, loginAdmin } = useAdminAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -19,11 +19,11 @@ export function AdminLoginPage() {
     return <Navigate to="/admin" replace />;
   }
 
-  const runAdminLogin = async (emailVal: string, passVal: string) => {
+  const runAdminLogin = async (identifierVal: string, passVal: string) => {
     setError('');
 
-    if (!emailVal.trim()) {
-      setError('Please enter your admin email address.');
+    if (!identifierVal.trim()) {
+      setError('Please enter your admin email or mobile number.');
       return;
     }
     if (!passVal) {
@@ -33,7 +33,7 @@ export function AdminLoginPage() {
 
     setSubmitting(true);
     try {
-      await loginAdmin(emailVal.trim(), passVal);
+      await loginAdmin(identifierVal.trim(), passVal);
       navigate('/admin', { replace: true });
     } catch (err) {
       setError(
@@ -48,7 +48,7 @@ export function AdminLoginPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await runAdminLogin(email, password);
+    await runAdminLogin(identifier, password);
   };
 
   const handleDevTestLogin = async () => {
@@ -59,7 +59,7 @@ export function AdminLoginPage() {
       setError('Set VITE_DEV_ADMIN_EMAIL and VITE_DEV_ADMIN_PASSWORD in .env.development.local to use Admin Test Mode.');
       return;
     }
-    setEmail(testEmail);
+    setIdentifier(testEmail);
     setPassword(testPwd);
     await runAdminLogin(testEmail, testPwd);
   };
@@ -135,7 +135,7 @@ export function AdminLoginPage() {
 
           {!isConfigured && (
             <div className="v2-auth-alert v2-auth-alert--error" role="alert">
-              Supabase is not configured. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+              Backend API is not configured. Please set VITE_API_BASE_URL in .env.local.
             </div>
           )}
 
@@ -147,12 +147,13 @@ export function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="v2-auth-form" noValidate>
             <Input
-              label="Admin Email"
-              type="email"
-              autoComplete="email"
-              placeholder="admin@v2boutique.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              label="Email or Mobile Number"
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="admin@v2boutique.com or +91 9876543210"
+              autoComplete="username"
+              required
             />
 
             <div className="v2-password-wrap">

@@ -53,6 +53,7 @@ export interface CreateCheckoutOrderInput {
   address: DeliveryAddressSnapshot;
   items: {
     product_id: string;
+    slug?: string;
     size: string;
     colour: string;
     quantity: number;

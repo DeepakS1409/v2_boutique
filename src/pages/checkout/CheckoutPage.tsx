@@ -65,7 +65,11 @@ export function CheckoutPage() {
     }).format(amount);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setLoadingAddresses(false);
+      setShowNewAddressForm(true);
+      return;
+    }
     let active = true;
     setLoadingAddresses(true);
     fetchCustomerAddresses()
@@ -113,8 +117,12 @@ export function CheckoutPage() {
 
   const handleSaveNewAddress = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
-    if (!user) return;
+    if (!user) {
+      setError('Please log in to your customer account to save a delivery address.');
+      return;
+    }
 
     if (!newAddress.fullName.trim()) return setError('Please enter your full name.');
     if (!newAddress.mobileNumber.trim()) return setError('Please enter your mobile number.');
@@ -128,7 +136,11 @@ export function CheckoutPage() {
     setSubmitting(true);
     try {
       const created = await createCustomerAddress(user.id, newAddress);
-      setAddresses((prev) => [created, ...prev]);
+      setAddresses((prev) =>
+        prev.some((a) => a.id === created.id)
+          ? prev.map((a) => (a.id === created.id ? created : a))
+          : [created, ...prev]
+      );
       setSelectedAddressId(created.id);
       setShowNewAddressForm(false);
       setNewAddress(EMPTY_NEW_ADDRESS);
@@ -167,6 +179,7 @@ export function CheckoutPage() {
         address: addressSnapshot,
         items: items.map((item) => ({
           product_id: item.productId,
+          slug: item.slug,
           size: item.size,
           colour: item.colour,
           quantity: item.quantity,

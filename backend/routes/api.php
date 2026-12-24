@@ -3,8 +3,11 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AdminAuthController;
+use App\Http\Controllers\Api\V1\AdminDashboardController;
+use App\Http\Controllers\Api\V1\AdminOrderController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +50,9 @@ Route::prefix('v1')->group(function () {
         Route::middleware(['auth:sanctum', 'super_admin'])->group(function () {
             Route::post('/logout', [AdminAuthController::class, 'logout']);
             Route::get('/me', [AdminAuthController::class, 'me']);
+            Route::get('/dashboard', [AdminDashboardController::class, 'summary']);
+            Route::get('/orders', [AdminOrderController::class, 'index']);
+            Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
         });
     });
 
@@ -61,5 +67,13 @@ Route::prefix('v1')->group(function () {
         Route::put('/addresses/{id}', [AddressController::class, 'update']);
         Route::delete('/addresses/{id}', [AddressController::class, 'destroy']);
         Route::patch('/addresses/{id}/default', [AddressController::class, 'setDefault']);
+    });
+
+    // Customer Orders & Checkout (COD)
+    Route::prefix('orders')->middleware('auth:sanctum')->group(function () {
+        Route::get('/', [OrderController::class, 'index']);
+        Route::post('/', [OrderController::class, 'store']);
+        Route::get('/{orderNumber}', [OrderController::class, 'show']);
+        Route::post('/{id}/cancel', [OrderController::class, 'cancel']);
     });
 });

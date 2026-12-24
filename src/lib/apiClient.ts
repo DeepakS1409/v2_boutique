@@ -61,7 +61,11 @@ export async function apiRequest<T>(
   }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+  const versionedPath =
+    !API_BASE_URL.endsWith('/v1') && !normalizedPath.startsWith('/v1/')
+      ? `/v1${normalizedPath}`
+      : normalizedPath;
+  const response = await fetch(`${API_BASE_URL}${versionedPath}`, {
     ...rest,
     headers,
     body:

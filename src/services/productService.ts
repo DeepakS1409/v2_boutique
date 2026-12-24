@@ -1,6 +1,10 @@
 import { ALL_PRODUCTS } from '@/data/products';
 import { apiRequest, isApiConfigured } from '@/lib/apiClient';
-import type { ProductItem } from '@/types/product';
+import type {
+  ProductColourOption,
+  ProductItem,
+  ProductSizeOption,
+} from '@/types/product';
 import {
   DEFAULT_CATALOGUE_FILTERS,
   filterAndSortProducts,
@@ -30,6 +34,100 @@ export interface ProductInventorySummary {
   source: DataSource;
 }
 
+interface ApiProductResource {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  category?: { id?: string; name?: string; slug?: string } | string | null;
+  selling_price?: number;
+  price?: number;
+  original_price?: number | null;
+  discount_percent?: number | null;
+  currency?: string;
+  stock_quantity?: number;
+  in_stock?: boolean;
+  stock_label?: string;
+  is_featured?: boolean;
+  material?: string | null;
+  badge?: string | null;
+  edition_code?: string | null;
+  collection_tag?: string | null;
+  silhouette_note?: string | null;
+  tags?: string[];
+  primary_image?: string | null;
+  secondary_image?: string | null;
+  images?: Array<string | { position?: number; url?: string }>;
+  sizes?: ProductSizeOption[];
+  colours?: ProductColourOption[];
+  variants?: Array<{
+    size: string;
+    colour_name: string;
+    stock_quantity: number;
+    is_available: boolean;
+  }>;
+  created_at?: string;
+}
+
+function mapApiProduct(row: ApiProductResource): ProductItem {
+  const imageUrls = Array.isArray(row.images)
+    ? row.images
+        .map((img) => (typeof img === 'string' ? img : img?.url ?? ''))
+        .filter(Boolean)
+    : [];
+
+  const img1 = row.primary_image || imageUrls[0] || '';
+  const img2 = row.secondary_image || imageUrls[1] || img1;
+
+  const categoryName =
+    typeof row.category === 'string'
+      ? row.category
+      : row.category?.name ?? 'Catalogue';
+
+  const stockQty = Number(row.stock_quantity ?? 0);
+  const inStock = row.in_stock ?? stockQty > 0;
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    category: categoryName,
+    price: Number(row.selling_price ?? row.price ?? 0),
+    originalPrice:
+      row.original_price !== null && row.original_price !== undefined
+        ? Number(row.original_price)
+        : undefined,
+    discountPercent:
+      row.discount_percent !== null && row.discount_percent !== undefined
+        ? Number(row.discount_percent)
+        : undefined,
+    currency: row.currency ?? 'USD',
+    images: [img1, img2],
+    image: img1,
+    secondaryImage: img2,
+    badge: row.badge ?? undefined,
+    material: row.material ?? undefined,
+    description: row.description ?? '',
+    stockQuantity: stockQty,
+    inStock,
+    stockLabel:
+      row.stock_label ??
+      (!inStock
+        ? 'Out of stock'
+        : stockQty <= 5
+          ? `Only ${stockQty} left`
+          : 'In stock'),
+    sizes: row.sizes ?? [],
+    colours: row.colours ?? [],
+    tags: row.tags ?? [],
+    createdAt: row.created_at ?? new Date().toISOString(),
+    featured: Boolean(row.is_featured),
+    editionCode: row.edition_code ?? undefined,
+    collectionTag: row.collection_tag ?? undefined,
+    silhouetteNote: row.silhouette_note ?? undefined,
+  };
+}
+
 export async function fetchStorefrontProducts(options?: {
   page?: number;
   pageSize?: number;
@@ -51,12 +149,24 @@ export async function fetchStorefrontProducts(options?: {
   }
 
   try {
-    const result = await apiRequest<{ products: ProductItem[]; total: number }>(
-      `/products?page=${page}&pageSize=${pageSize}`
-    );
+    const raw = await apiRequest<
+      ApiProductResource[] | { products: ApiProductResource[]; total?: number }
+    >(`/products?page=${page}&per_page=${pageSize}`);
+
+    const list = Array.isArray(raw) ? raw : raw?.products ?? [];
+    if (list.length === 0) {
+      const start = (page - 1) * pageSize;
+      return {
+        products: ALL_PRODUCTS.slice(start, start + pageSize),
+        total: ALL_PRODUCTS.length,
+        source: 'local',
+      };
+    }
+
+    const mapped = list.map(mapApiProduct);
     return {
-      products: result.products ?? [],
-      total: result.total ?? 0,
+      products: mapped,
+      total: Array.isArray(raw) ? mapped.length : raw?.total ?? mapped.length,
       source: 'api',
     };
   } catch {
@@ -82,10 +192,11 @@ export async function fetchFeaturedProducts(limit = 4): Promise<{
   }
 
   try {
-    const products = await apiRequest<ProductItem[]>(
+    const raw = await apiRequest<ApiProductResource[]>(
       `/products/featured?limit=${limit}`
     );
-    return { products: products ?? [], source: 'api' };
+    const list = Array.isArray(raw) ? raw.map(mapApiProduct) : [];
+    return { products: list, source: 'api' };
   } catch {
     const flagged = ALL_PRODUCTS.filter((p) => p.featured);
     return {
@@ -181,10 +292,10 @@ export async function fetchProductBySlug(slug: string): Promise<{
   }
 
   try {
-    const product = await apiRequest<ProductItem | null>(
+    const raw = await apiRequest<ApiProductResource | null>(
       `/products/${encodeURIComponent(slug)}`
     );
-    return { product: product ?? null, source: 'api' };
+    return { product: raw ? mapApiProduct(raw) : null, source: 'api' };
   } catch {
     return {
       product: ALL_PRODUCTS.find((p) => p.slug === slug) ?? null,
@@ -211,9 +322,21 @@ export async function fetchProductInventory(
   }
 
   try {
-    return await apiRequest<ProductInventorySummary>(
-      `/products/${encodeURIComponent(productIdOrSlug)}/inventory`
+    const raw = await apiRequest<ApiProductResource>(
+      `/products/${encodeURIComponent(productIdOrSlug)}`
     );
+    return {
+      productId: raw.id,
+      stockQuantity: Number(raw.stock_quantity ?? 0),
+      inStock: Boolean(raw.in_stock ?? Number(raw.stock_quantity ?? 0) > 0),
+      variants: (raw.variants ?? []).map((v) => ({
+        size: v.size,
+        colourName: v.colour_name,
+        stockQuantity: v.stock_quantity,
+        isAvailable: v.is_available,
+      })),
+      source: 'api',
+    };
   } catch {
     return null;
   }

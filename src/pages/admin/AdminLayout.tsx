@@ -2,29 +2,36 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  BarChart3,
+  Bell,
   Boxes,
+  CreditCard,
   FolderTree,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
   Settings,
   ShoppingBag,
   Users,
   X,
 } from 'lucide-react';
-import { Badge } from '@/components/ui';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { AdminProvider } from '@/context/AdminContext';
 import './AdminLayout.css';
 
 const ADMIN_LINKS = [
-  { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+  { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true },
   { label: 'Products', to: '/admin/products', icon: ShoppingBag },
   { label: 'Categories', to: '/admin/categories', icon: FolderTree },
-  { label: 'Inventory', to: '/admin/inventory', icon: Boxes },
   { label: 'Orders', to: '/admin/orders', icon: Package },
   { label: 'Customers', to: '/admin/customers', icon: Users },
+  { label: 'Inventory', to: '/admin/inventory', icon: Boxes },
+  { label: 'Payments', to: '/admin/payments', icon: CreditCard },
+  { label: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
   { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 
@@ -32,11 +39,13 @@ function getPageTitle(pathname: string): string {
   const match = ADMIN_LINKS.find((item) =>
     item.end ? pathname === item.to : pathname.startsWith(item.to)
   );
-  return match?.label ?? 'Admin Dashboard';
+  return match?.label ?? 'Dashboard';
 }
 
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { adminUser, logoutAdmin } = useAdminAuth();
@@ -46,9 +55,21 @@ export function AdminLayout() {
     navigate('/admin/login', { replace: true });
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    navigate(`/admin/products?q=${encodeURIComponent(searchQuery.trim())}`);
+  };
+
+  const initials = (adminUser?.name || adminUser?.email || 'V2')
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <AdminProvider>
-      <div className="v2-admin-shell">
+      <div
+        className={`v2-admin-shell ${collapsed ? 'v2-admin-shell--collapsed' : ''}`.trim()}
+      >
         {sidebarOpen && (
           <div
             className="v2-admin-backdrop v2-admin-backdrop--open"
@@ -63,25 +84,34 @@ export function AdminLayout() {
         >
           <div>
             <div className="v2-admin-brand">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span
-                  className="font-display"
-                  style={{ fontSize: '1.2rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}
-                >
-                  V2 BOUTIQUE
-                </span>
-                {sidebarOpen && (
-                  <button
-                    type="button"
-                    onClick={() => setSidebarOpen(false)}
-                    aria-label="Close admin menu"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    <X size={18} />
-                  </button>
-                )}
+              <div className="v2-admin-brand__mark">
+                <span className="v2-admin-brand__logo">V2</span>
+                <div className="v2-admin-brand__text">
+                  <span className="v2-admin-brand__name">V2 BOUTIQUE</span>
+                  <span className="v2-admin-brand__sub">Seller Panel</span>
+                </div>
               </div>
-              <span className="type-caption text-muted">Admin Portal</span>
+
+              <button
+                type="button"
+                className="v2-admin-collapse-btn"
+                onClick={() => setCollapsed((prev) => !prev)}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+              </button>
+
+              {sidebarOpen && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label="Close admin menu"
+                  style={{ color: 'var(--admin-text)' }}
+                >
+                  <X size={18} />
+                </button>
+              )}
             </div>
 
             <nav className="v2-admin-nav">
@@ -92,13 +122,14 @@ export function AdminLayout() {
                     key={item.to}
                     to={item.to}
                     end={item.end}
+                    title={collapsed ? item.label : undefined}
                     onClick={() => setSidebarOpen(false)}
                     className={({ isActive }) =>
                       `v2-admin-nav__link ${isActive ? 'v2-admin-nav__link--active' : ''}`.trim()
                     }
                   >
-                    <Icon size={16} strokeWidth={1.5} />
-                    <span>{item.label}</span>
+                    <Icon size={17} strokeWidth={1.75} style={{ flexShrink: 0 }} />
+                    <span className="v2-admin-nav__label">{item.label}</span>
                   </NavLink>
                 );
               })}
@@ -109,28 +140,30 @@ export function AdminLayout() {
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 'var(--space-1)',
-              paddingTop: 'var(--space-4)',
-              borderTop: '1px solid var(--color-border-subtle)',
+              gap: '2px',
+              paddingTop: 'var(--space-3)',
+              borderTop: '1px solid var(--admin-border)',
             }}
           >
             <Link
               to="/"
+              title={collapsed ? 'Back to Store' : undefined}
               onClick={() => setSidebarOpen(false)}
               className="v2-admin-nav__link"
             >
-              <ArrowLeft size={16} strokeWidth={1.5} />
-              <span>Back to Store</span>
+              <ArrowLeft size={17} strokeWidth={1.75} style={{ flexShrink: 0 }} />
+              <span className="v2-admin-nav__label">Back to Store</span>
             </Link>
 
             <button
               type="button"
+              title={collapsed ? 'Logout' : undefined}
               onClick={() => void handleLogout()}
               className="v2-admin-nav__link"
               style={{ color: 'var(--color-error)' }}
             >
-              <LogOut size={16} strokeWidth={1.5} />
-              <span>Logout</span>
+              <LogOut size={17} strokeWidth={1.75} style={{ flexShrink: 0 }} />
+              <span className="v2-admin-nav__label">Logout</span>
             </button>
           </div>
         </aside>
@@ -146,17 +179,42 @@ export function AdminLayout() {
               >
                 <Menu size={18} />
               </button>
-              <h1 className="type-h2">{getPageTitle(pathname)}</h1>
-              <Badge variant="accent">Authorized Admin</Badge>
+              <h1 className="v2-admin-topbar__title">{getPageTitle(pathname)}</h1>
             </div>
 
-            <div className="v2-admin-profile">
-              <div style={{ textAlign: 'right' }}>
-                <div className="type-body-sm">{adminUser?.email ?? 'Administrator'}</div>
-                <div className="type-caption text-muted">Midnight Atelier</div>
-              </div>
-              <div className="v2-admin-avatar" aria-hidden="true">
-                V2
+            <div className="v2-admin-topbar__right">
+              <form className="v2-admin-search" onSubmit={handleSearchSubmit}>
+                <Search size={15} style={{ color: 'var(--admin-text-muted)', flexShrink: 0 }} />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products, SKU..."
+                  aria-label="Search admin catalogue"
+                />
+              </form>
+
+              <Link
+                to="/admin/inventory"
+                className="v2-admin-icon-btn"
+                aria-label="Inventory notifications"
+                title="View low-stock alerts"
+              >
+                <Bell size={16} strokeWidth={1.75} />
+              </Link>
+
+              <div className="v2-admin-profile">
+                <div className="v2-admin-profile-text" style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--admin-text)' }}>
+                    {adminUser?.name ?? 'Super Admin'}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--admin-text-muted)' }}>
+                    {adminUser?.email ?? 'Authorized Admin'}
+                  </div>
+                </div>
+                <div className="v2-admin-avatar" aria-hidden="true">
+                  {initials}
+                </div>
               </div>
             </div>
           </header>

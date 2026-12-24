@@ -1,15 +1,54 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  IndianRupee,
+  Package,
+  RefreshCw,
+  ShoppingBag,
+  Users,
+} from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
-import { useAdmin } from '@/context/AdminContext';
+import {
+  fetchAdminDashboardSummary,
+  type AdminDashboardSummary,
+} from '@/services/adminDashboardService';
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: 'New / Pending',
+  confirmed: 'Confirmed',
+  accepted: 'Accepted',
+  packed: 'Packed',
+  dispatched: 'Dispatched',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
 
 export function AdminOverviewPage() {
-  const { products, orders, customers, settings } = useAdmin();
+  const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const lowStockCount = products.filter(
-    (p) => p.stock > 0 && p.stock <= settings.lowStockThreshold
-  ).length;
-  const outOfStockCount = products.filter((p) => p.stock === 0).length;
-  const totalSales = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAdminDashboardSummary();
+      setSummary(data);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not load dashboard metrics from MongoDB.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
 
   const formatMoney = (amount: number) =>
     new Intl.NumberFormat('en-US', {
@@ -18,62 +57,181 @@ export function AdminOverviewPage() {
       maximumFractionDigits: 0,
     }).format(amount);
 
+  if (loading) {
+    return (
+      <div className="v2-admin-card" aria-busy="true">
+        <p style={{ color: 'var(--admin-text-muted)' }}>Loading live dashboard metrics...</p>
+      </div>
+    );
+  }
+
+  if (error || !summary) {
+    return (
+      <div className="v2-admin-card" role="alert">
+        <div className="v2-admin-alert v2-admin-alert--error">
+          {error ?? 'Dashboard data is currently unavailable.'}
+        </div>
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={<RefreshCw size={14} />}
+            onClick={() => void loadDashboard()}
+          >
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const maxDailySales = Math.max(
+    1,
+    ...summary.salesOverview.map((day) => day.sales)
+  );
+
   return (
     <>
-      <div
-        role="note"
-        style={{
-          padding: 'var(--space-4)',
-          backgroundColor: 'var(--color-secondary-soft)',
-          border: '1px solid var(--color-primary)',
-          fontSize: 'var(--text-body-sm)',
-          color: 'var(--color-text-primary)',
-        }}
-      >
-        <strong>Development Preview:</strong> All numbers, orders, and customer records shown here
-        are sample data for UI testing. No live database is connected.
-      </div>
-
-      {/* Stat Cards */}
+      {/* 1. KPI Summary Cards */}
       <div className="v2-admin-stats">
         <div className="v2-admin-card">
-          <span className="type-overline text-muted">Total Products</span>
-          <strong className="type-display-lg">{products.length}</strong>
-          <span className="type-caption text-secondary">Sample catalogue items</span>
-        </div>
-
-        <div className="v2-admin-card">
-          <span className="type-overline text-muted">Total Orders</span>
-          <strong className="type-display-lg">{orders.length}</strong>
-          <span className="type-caption text-secondary">Sample orders</span>
-        </div>
-
-        <div className="v2-admin-card">
-          <span className="type-overline text-muted">Total Customers</span>
-          <strong className="type-display-lg">{customers.length}</strong>
-          <span className="type-caption text-secondary">Sample profiles</span>
-        </div>
-
-        <div className="v2-admin-card">
-          <span className="type-overline text-muted">Low Stock Products</span>
-          <strong className="type-display-lg" style={{ color: 'var(--color-warning)' }}>
-            {lowStockCount + outOfStockCount}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
+              Total Sales
+            </span>
+            <IndianRupee size={16} style={{ color: 'var(--admin-accent)' }} />
+          </div>
+          <strong style={{ fontSize: '1.625rem', fontWeight: 600 }}>
+            {formatMoney(summary.metrics.totalSales)}
           </strong>
-          <span className="type-caption text-secondary">
-            {outOfStockCount} out of stock · {lowStockCount} low
+          <span style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+            From non-cancelled orders
           </span>
         </div>
 
         <div className="v2-admin-card">
-          <span className="type-overline text-muted">Total Sales (Sample)</span>
-          <strong className="type-display-lg" style={{ color: 'var(--color-secondary)' }}>
-            {formatMoney(totalSales)}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
+              Total Orders
+            </span>
+            <Package size={16} style={{ color: 'var(--admin-accent)' }} />
+          </div>
+          <strong style={{ fontSize: '1.625rem', fontWeight: 600 }}>
+            {summary.metrics.totalOrders}
           </strong>
-          <span className="type-caption text-secondary">From sample orders</span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+            All recorded orders
+          </span>
+        </div>
+
+        <div className="v2-admin-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
+              Total Products
+            </span>
+            <ShoppingBag size={16} style={{ color: 'var(--admin-accent)' }} />
+          </div>
+          <strong style={{ fontSize: '1.625rem', fontWeight: 600 }}>
+            {summary.metrics.totalProducts}
+          </strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+            In MongoDB catalogue
+          </span>
+        </div>
+
+        <div className="v2-admin-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
+              Total Customers
+            </span>
+            <Users size={16} style={{ color: 'var(--admin-accent)' }} />
+          </div>
+          <strong style={{ fontSize: '1.625rem', fontWeight: 600 }}>
+            {summary.metrics.totalCustomers}
+          </strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+            Registered customer accounts
+          </span>
         </div>
       </div>
 
-      {/* Best-selling Products (Sample) */}
+      {/* 2. Sales Overview Chart & Order Status Summary */}
+      <div className="v2-admin-grid-2">
+        <div className="v2-admin-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Sales Overview (Last 7 Days)</h2>
+              <p style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+                Daily order revenue from MongoDB
+              </p>
+            </div>
+            <Link to="/admin/analytics">
+              <Button variant="outline" size="sm">
+                View Analytics
+              </Button>
+            </Link>
+          </div>
+
+          <div className="v2-chart-bars" role="img" aria-label="7-day sales bar chart">
+            {summary.salesOverview.map((day) => {
+              const heightPct = day.sales > 0 ? Math.max(10, Math.round((day.sales / maxDailySales) * 100)) : 4;
+              return (
+                <div key={day.date} className="v2-chart-col" title={`${day.date}: ${formatMoney(day.sales)} (${day.orders} orders)`}>
+                  <span style={{ fontSize: '0.6875rem', color: 'var(--admin-text-muted)' }}>
+                    {day.sales > 0 ? formatMoney(day.sales) : '$0'}
+                  </span>
+                  <div
+                    className="v2-chart-bar"
+                    style={{
+                      height: `${heightPct}%`,
+                      opacity: day.sales > 0 ? 1 : 0.2,
+                    }}
+                  />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--admin-text-muted)' }}>
+                    {day.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="v2-admin-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Order Status Summary</h2>
+            <Link to="/admin/orders">
+              <Button variant="outline" size="sm">
+                Manage Orders
+              </Button>
+            </Link>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            {Object.entries(STATUS_LABELS).map(([key, label]) => (
+              <div
+                key={key}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '0.625rem 0.75rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#F9FAFB',
+                  border: '1px solid var(--admin-border)',
+                }}
+              >
+                <span style={{ fontSize: '0.875rem' }}>{label}</span>
+                <strong style={{ fontSize: '0.875rem' }}>
+                  {summary.orderStatusSummary[key] ?? 0}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Recent Orders Table */}
       <div className="v2-admin-card" style={{ padding: 0 }}>
         <div
           style={{
@@ -85,102 +243,147 @@ export function AdminOverviewPage() {
             gap: 'var(--space-3)',
           }}
         >
-          <h2 className="type-h3">Best-Selling Products (Sample)</h2>
-          <Link to="/admin/products">
-            <Button variant="outline" size="sm">
-              Manage Products
-            </Button>
-          </Link>
-        </div>
-
-        <div className="v2-admin-table-wrap" style={{ border: 0 }}>
-          <table className="v2-admin-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.slice(0, 4).map((product) => (
-                <tr key={product.id}>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                      <img
-                        src={product.images[0]}
-                        alt={product.name}
-                        style={{ width: '2.75rem', height: '3.5rem', objectFit: 'cover' }}
-                      />
-                      <strong>{product.name}</strong>
-                    </div>
-                  </td>
-                  <td>{product.category}</td>
-                  <td>{formatMoney(product.sellingPrice)}</td>
-                  <td>{product.stock}</td>
-                  <td>
-                    <Badge variant="accent">{product.status}</Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Recent Orders */}
-      <div className="v2-admin-card" style={{ padding: 0 }}>
-        <div
-          style={{
-            padding: 'var(--space-5)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 'var(--space-3)',
-          }}
-        >
-          <h2 className="type-h3">Recent Orders (Sample)</h2>
+          <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Recent Orders</h2>
           <Link to="/admin/orders">
             <Button variant="outline" size="sm">
-              Manage Orders
+              View All Orders
             </Button>
           </Link>
         </div>
 
-        <div className="v2-admin-table-wrap" style={{ border: 0 }}>
-          <table className="v2-admin-table">
-            <thead>
-              <tr>
-                <th>Order #</th>
-                <th>Customer</th>
-                <th>Date</th>
-                <th>Total</th>
-                <th>Payment</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order.id}>
-                  <td>
-                    <strong>{order.orderNumber}</strong>
-                  </td>
-                  <td>{order.customerName}</td>
-                  <td>{order.orderDate}</td>
-                  <td>{formatMoney(order.totalAmount)}</td>
-                  <td>
-                    <Badge variant="outline">{order.paymentStatus}</Badge>
-                  </td>
-                  <td>
-                    <Badge variant="accent">{order.orderStatus}</Badge>
-                  </td>
+        {summary.recentOrders.length === 0 ? (
+          <div style={{ padding: '0 var(--space-5) var(--space-5)', color: 'var(--admin-text-muted)', fontSize: '0.875rem' }}>
+            No orders have been placed yet.
+          </div>
+        ) : (
+          <div className="v2-admin-table-wrap" style={{ border: 0 }}>
+            <table className="v2-admin-table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {summary.recentOrders.map((order) => (
+                  <tr key={order.id}>
+                    <td><strong>{order.orderNumber}</strong></td>
+                    <td>{order.customerName}</td>
+                    <td>{formatMoney(order.totalAmount)}</td>
+                    <td>
+                      <Badge variant="outline">{order.paymentStatus}</Badge>
+                    </td>
+                    <td>
+                      <Badge variant="accent">{order.orderStatus}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Best-Selling Products & Low-Stock Alerts */}
+      <div className="v2-admin-grid-2">
+        <div className="v2-admin-card" style={{ padding: 0 }}>
+          <div
+            style={{
+              padding: 'var(--space-5)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Best-Selling Products</h2>
+            <Link to="/admin/products">
+              <Button variant="outline" size="sm">
+                Products
+              </Button>
+            </Link>
+          </div>
+
+          {summary.bestSellingProducts.length === 0 ? (
+            <div style={{ padding: '0 var(--space-5) var(--space-5)', color: 'var(--admin-text-muted)', fontSize: '0.875rem' }}>
+              No completed product sales recorded yet.
+            </div>
+          ) : (
+            <div className="v2-admin-table-wrap" style={{ border: 0 }}>
+              <table className="v2-admin-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Units Sold</th>
+                    <th>Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.bestSellingProducts.map((item) => (
+                    <tr key={item.productId}>
+                      <td><strong>{item.name}</strong></td>
+                      <td>{item.unitsSold}</td>
+                      <td>{formatMoney(item.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="v2-admin-card" style={{ padding: 0 }}>
+          <div
+            style={{
+              padding: 'var(--space-5)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <AlertTriangle size={16} style={{ color: 'var(--color-warning)' }} />
+              <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Low-Stock Alerts</h2>
+            </div>
+            <Link to="/admin/inventory">
+              <Button variant="outline" size="sm">
+                Inventory
+              </Button>
+            </Link>
+          </div>
+
+          {summary.lowStockAlerts.length === 0 ? (
+            <div style={{ padding: '0 var(--space-5) var(--space-5)', color: 'var(--admin-text-muted)', fontSize: '0.875rem' }}>
+              All products currently have healthy stock levels.
+            </div>
+          ) : (
+            <div className="v2-admin-table-wrap" style={{ border: 0 }}>
+              <table className="v2-admin-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.lowStockAlerts.map((item) => (
+                    <tr key={item.id}>
+                      <td><strong>{item.name}</strong></td>
+                      <td>{item.category}</td>
+                      <td>
+                        <Badge variant={item.stockQuantity === 0 ? 'dark' : 'accent'}>
+                          {item.stockQuantity === 0 ? 'Out of Stock' : `${item.stockQuantity} left`}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </>
