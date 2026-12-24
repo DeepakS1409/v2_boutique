@@ -24,25 +24,48 @@ class SuperAdminSeeder extends Seeder
         }
 
         $email = IdentifierNormalizer::normalizeEmail((string) $rawEmail);
-        $mobile = IdentifierNormalizer::normalizeMobile($rawMobile ? (string) $rawMobile : null);
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->command?->error('Skipped SuperAdminSeeder: SUPER_ADMIN_EMAIL is not a valid email address.');
+            return;
+        }
 
-        $existingSuperAdmin = User::where('role', 'super_admin')->first();
+        if (strlen((string) $rawPassword) < 8) {
+            $this->command?->error('Skipped SuperAdminSeeder: SUPER_ADMIN_PASSWORD must be at least 8 characters.');
+            return;
+        }
+
+        $mobile = $rawMobile !== null && trim((string) $rawMobile) !== ''
+            ? IdentifierNormalizer::normalizeMobile((string) $rawMobile)
+            : null;
+
+        // 1. Ensure only one Super Admin exists
+        $existingSuperAdmin = User::on('mongodb')->where('role', 'super_admin')->first();
         if ($existingSuperAdmin) {
             $this->command?->info('Super Admin already exists. Skipping without modifying existing account.');
             return;
         }
 
-        $existingByIdentifier = User::where('email', $email)
-            ->when($mobile, fn ($q) => $q->orWhere('mobile_number', $mobile))
-            ->first();
-
-        if ($existingByIdentifier) {
-            $this->command?->warn('An account with that email or mobile already exists. Skipping without overwriting.');
+        // 2. Ensure we never overwrite or conflict with an existing user (e.g. customer) by email or mobile
+        $existingByEmail = User::on('mongodb')->where('email', $email)->first();
+        if ($existingByEmail) {
+            $this->command?->warn(
+                "Skipped SuperAdminSeeder: an account ({$existingByEmail->role}) already exists with that email. Existing account was not modified."
+            );
             return;
         }
 
-        User::create([
-            'name' => $name ?: 'V2 Super Admin',
+        if ($mobile !== null) {
+            $existingByMobile = User::on('mongodb')->where('mobile_number', $mobile)->first();
+            if ($existingByMobile) {
+                $this->command?->warn(
+                    "Skipped SuperAdminSeeder: an account ({$existingByMobile->role}) already exists with that mobile number. Existing account was not modified."
+                );
+                return;
+            }
+        }
+
+        User::on('mongodb')->create([
+            'name' => $name !== '' ? $name : 'V2 Super Admin',
             'email' => $email,
             'mobile_number' => $mobile,
             'password' => Hash::make((string) $rawPassword),

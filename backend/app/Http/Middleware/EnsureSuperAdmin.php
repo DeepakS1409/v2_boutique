@@ -26,7 +26,7 @@ class EnsureSuperAdmin
             ], 403);
         }
 
-        if (! (bool) ($user->is_active ?? true)) {
+        if ($user->is_active !== true) {
             return response()->json([
                 'success' => false,
                 'message' => 'This admin account is inactive.',
