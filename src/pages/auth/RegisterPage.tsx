@@ -7,10 +7,11 @@ import { validateIndianMobile } from '@/utils/mobileValidation';
 import './AuthPage.css';
 
 export function RegisterPage() {
-  const { signUpMobile } = useAuth();
+  const { signUp } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -31,16 +32,24 @@ export function RegisterPage() {
       return;
     }
 
-    const mobileCheck = validateIndianMobile(mobileNumber);
-    if (!mobileCheck.valid) {
-      setError(mobileCheck.error ?? 'Please enter a valid 10-digit Indian mobile number.');
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter a valid email address.');
       return;
+    }
+
+    if (mobileNumber.trim()) {
+      const mobileCheck = validateIndianMobile(mobileNumber);
+      if (!mobileCheck.valid) {
+        setError(mobileCheck.error ?? 'Please enter a valid 10-digit Indian mobile number.');
+        return;
+      }
     }
 
     if (password.length < 6) {
       setError('Please choose a password with at least 6 characters.');
       return;
     }
+
     if (password !== confirmPassword) {
       setError('Passwords do not match. Please enter both again.');
       return;
@@ -48,19 +57,24 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const result = await signUpMobile({
-        fullName,
-        mobileNumber,
+      const result = await signUp({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        mobileNumber: mobileNumber.trim() || undefined,
         password,
       });
 
-      if (result.needsLogin) {
-        setSuccess('Your account is created. Please log in with your mobile number.');
+      if (result.needsEmailConfirmation) {
+        setSuccess('Your account is created. Please sign in to continue.');
       } else {
         navigate('/account', { replace: true });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not create your account. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -71,10 +85,10 @@ export function RegisterPage() {
       <Container>
         <div className="v2-auth-card">
           <div className="v2-auth-card__header">
-            <span className="type-overline text-accent">New Customer</span>
+            <span className="type-overline text-accent">V2 BOUTIQUE</span>
             <h1 className="type-display-lg">Create Account</h1>
             <p className="type-body-sm text-secondary">
-              Register with your mobile number. No email or OTP needed.
+              Register to save delivery addresses and track your orders.
             </p>
           </div>
 
@@ -93,37 +107,46 @@ export function RegisterPage() {
           <form onSubmit={handleSubmit} className="v2-auth-form" noValidate>
             <Input
               label="Full Name"
-              type="text"
-              autoComplete="name"
-              placeholder="Your full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+              placeholder="Your full name"
+              autoComplete="name"
+              required
             />
 
             <Input
-              label="Mobile Number"
+              label="Email Address"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+            />
+
+            <Input
+              label="Mobile Number (Optional)"
               type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="9876543210 or +91 9876543210"
-              hint="Enter your 10-digit Indian mobile number."
               value={mobileNumber}
               onChange={(e) => setMobileNumber(e.target.value)}
+              placeholder="9876543210 or +91 9876543210"
+              autoComplete="tel"
             />
 
             <div className="v2-password-wrap">
-              <label htmlFor="reg-password" className="v2-field__label">
+              <label htmlFor="register-password" className="v2-field__label">
                 Password
               </label>
               <div className="v2-password-box">
                 <input
-                  id="reg-password"
+                  id="register-password"
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  placeholder="At least 6 characters"
+                  className="v2-field__input"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="v2-field__input"
+                  placeholder="Minimum 6 characters"
+                  autoComplete="new-password"
+                  required
                 />
                 <button
                   type="button"
@@ -131,48 +154,53 @@ export function RegisterPage() {
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
             <div className="v2-password-wrap">
-              <label htmlFor="reg-confirm" className="v2-field__label">
+              <label htmlFor="register-confirm-password" className="v2-field__label">
                 Confirm Password
               </label>
               <div className="v2-password-box">
                 <input
-                  id="reg-confirm"
+                  id="register-confirm-password"
                   type={showConfirm ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  placeholder="Re-enter your password"
+                  className="v2-field__input"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="v2-field__input"
+                  placeholder="Re-enter password"
+                  autoComplete="new-password"
+                  required
                 />
                 <button
                   type="button"
                   className="v2-password-toggle"
                   onClick={() => setShowConfirm((prev) => !prev)}
-                  aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-label={showConfirm ? 'Hide password' : 'Show password'}
                 >
-                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            <Button type="submit" variant="primary" size="lg" fullWidth disabled={submitting}>
-              {submitting ? 'Creating Account...' : 'Register'}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting}
+            >
+              {submitting ? 'Creating Account...' : 'Create Account'}
             </Button>
           </form>
 
           <div className="v2-auth-footer">
-            <span>
-              Already have an account?{' '}
-              <Link to="/login" className="v2-auth-link">
-                Log In
-              </Link>
-            </span>
+            <span>Already have an account?</span>
+            <Link to="/login" className="v2-auth-link">
+              Sign In
+            </Link>
           </div>
         </div>
       </Container>

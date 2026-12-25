@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { AdminProtectedRoute } from '@/components/admin/AdminProtectedRoute';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { DevTestProtectedRoute } from '@/components/dev/DevTestProtectedRoute';
 import { MainLayout } from '@/components/layout';
 import { Container, Section } from '@/components/ui';
@@ -13,6 +14,19 @@ import { WishlistPage } from '@/pages/WishlistPage';
 
 const LoginPage = lazy(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('@/pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('@/pages/auth/ForgotPasswordPage').then((m) => ({
+    default: m.ForgotPasswordPage,
+  }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/auth/ResetPasswordPage').then((m) => ({
+    default: m.ResetPasswordPage,
+  }))
 );
 const AccountPage = lazy(() =>
   import('@/pages/account/AccountPage').then((m) => ({ default: m.AccountPage }))
@@ -119,24 +133,36 @@ export const router = createBrowserRouter([
       },
       {
         path: 'register',
-        element: <Navigate to="/login" replace />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <RegisterPage />
+          </Suspense>
+        ),
       },
       {
         path: 'forgot-password',
-        element: <Navigate to="/login" replace />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <ForgotPasswordPage />
+          </Suspense>
+        ),
       },
       {
         path: 'reset-password',
-        element: <Navigate to="/login" replace />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <ResetPasswordPage />
+          </Suspense>
+        ),
       },
       {
         path: 'account',
         element: (
-          <DevTestProtectedRoute>
+          <ProtectedRoute>
             <Suspense fallback={<RouteFallback />}>
               <AccountPage />
             </Suspense>
-          </DevTestProtectedRoute>
+          </ProtectedRoute>
         ),
       },
       {

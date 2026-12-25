@@ -82,10 +82,11 @@ export async function registerCustomer(input: RegisterInput): Promise<{
   }>('/auth/register', {
     method: 'POST',
     body: {
-      fullName: input.fullName.trim(),
+      name: input.fullName.trim(),
       email: input.email.trim(),
-      mobileNumber: input.mobileNumber?.trim() || null,
+      mobile_number: input.mobileNumber?.trim() || null,
       password: input.password,
+      password_confirmation: input.password,
     },
   });
 

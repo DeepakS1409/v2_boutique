@@ -1,63 +1,54 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogOut, Sparkles } from 'lucide-react';
-import { Badge, Button, Container, Divider, Input, Section } from '@/components/ui';
-import { useDevTestAuth } from '@/context/DevTestAuthContext';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
+import { Button, Container, Input, Section } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
 import './AuthPage.css';
 
 export function LoginPage() {
-  const { isEnabled, isAuthenticated, testMobile, login, logout } = useDevTestAuth();
+  const { user, loading, isConfigured, signIn } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [mobileNumber, setMobileNumber] = useState('');
+  const redirectTo = searchParams.get('redirect') || '/account';
+  const infoMessage = searchParams.get('message') || '';
+
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!import.meta.env.DEV || !isEnabled) {
-    return (
-      <Section surface="primary" spacing="lg">
-        <Container>
-          <div className="v2-auth-card" style={{ textAlign: 'center' }}>
-            <span className="type-overline text-accent">V2 BOUTIQUE</span>
-            <h1 className="type-h2">Test Login Unavailable</h1>
-            <p className="type-body-sm text-secondary">
-              The temporary development-only test login is disabled in production builds.
-            </p>
-          </div>
-        </Container>
-      </Section>
-    );
+  if (!loading && user) {
+    return <Navigate to={redirectTo} replace />;
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
-    const result = login(mobileNumber, password);
-    if (!result.ok) {
-      setError(result.error ?? 'Mobile number or password is incorrect. Please try again.');
+    if (!email.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
       return;
     }
 
-    navigate('/', { replace: true });
-  };
-
-  const handleTestAccountLogin = () => {
-    setError('');
-    const testMob = (import.meta.env.VITE_DEV_TEST_MOBILE as string | undefined) ?? '';
-    const testPwd = (import.meta.env.VITE_DEV_TEST_PASSWORD as string | undefined) ?? '';
-
-    setMobileNumber(testMob);
-    setPassword(testPwd);
-
-    const result = login(testMob, testPwd);
-    if (!result.ok) {
-      setError(result.error ?? 'Could not sign in with test account.');
-      return;
+    setSubmitting(true);
+    try {
+      await signIn({ email: email.trim(), password });
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Email or password is incorrect. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
     }
-
-    navigate('/', { replace: true });
   };
 
   return (
@@ -65,120 +56,91 @@ export function LoginPage() {
       <Container>
         <div className="v2-auth-card">
           <div className="v2-auth-card__header">
-            <span className="type-overline text-accent">V2 BOUTIQUE · Dev Testing Only</span>
-            <h1 className="type-display-lg">Log In</h1>
+            <span className="type-overline text-accent">V2 BOUTIQUE</span>
+            <h1 className="type-display-lg">Customer Sign In</h1>
             <p className="type-body-sm text-secondary">
-              Temporary frontend-only login for testing the boutique website.
+              Sign in to view your orders, saved addresses, and account details.
             </p>
           </div>
 
-          {isAuthenticated ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <div className="v2-auth-alert v2-auth-alert--success" role="status">
-                Logged in with test mobile <strong>{testMobile}</strong>.
-              </div>
-              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                <Button variant="primary" size="md" onClick={() => navigate('/')}>
-                  Go to Homepage
-                </Button>
-                <Button
-                  variant="outline"
-                  size="md"
-                  leftIcon={<LogOut size={15} />}
-                  onClick={logout}
+          {!isConfigured && (
+            <div className="v2-auth-alert v2-auth-alert--error" role="alert">
+              Backend API is not configured. Please set VITE_API_BASE_URL.
+            </div>
+          )}
+
+          {infoMessage && !error && (
+            <div className="v2-auth-alert v2-auth-alert--info" role="status">
+              {infoMessage}
+            </div>
+          )}
+
+          {error && (
+            <div className="v2-auth-alert v2-auth-alert--error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="v2-auth-form" noValidate>
+            <Input
+              label="Email Address"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+            />
+
+            <div className="v2-password-wrap">
+              <label htmlFor="customer-login-password" className="v2-field__label">
+                Password
+              </label>
+              <div className="v2-password-box">
+                <input
+                  id="customer-login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="v2-field__input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="v2-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  Log Out
-                </Button>
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
             </div>
-          ) : (
-            <>
-              {/* Prominent Development-Only Test Login */}
-              <div
-                style={{
-                  padding: 'var(--space-4)',
-                  backgroundColor: 'var(--color-secondary-soft)',
-                  border: '1px solid var(--color-primary)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 'var(--space-3)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-                  <strong className="type-overline" style={{ color: 'var(--color-secondary)' }}>
-                    TEST LOGIN
-                  </strong>
-                  <Badge variant="outline">Dev Only</Badge>
-                </div>
-                <p className="type-caption text-secondary">
-                  One-tap login with the single predefined test account.
-                </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  fullWidth
-                  leftIcon={<Sparkles size={15} />}
-                  onClick={handleTestAccountLogin}
-                  style={{
-                    borderColor: 'var(--color-primary)',
-                    color: 'var(--color-secondary)',
-                  }}
-                >
-                  Continue with Test Account
-                </Button>
-              </div>
 
-              <Divider />
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Link to="/forgot-password" className="type-caption v2-auth-link">
+                Forgot password?
+              </Link>
+            </div>
 
-              {error && (
-                <div className="v2-auth-alert v2-auth-alert--error" role="alert">
-                  {error}
-                </div>
-              )}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting || !isConfigured}
+            >
+              {submitting ? 'Signing in...' : 'Sign In'}
+            </Button>
+          </form>
 
-              <form onSubmit={handleSubmit} className="v2-auth-form" noValidate>
-                <Input
-                  label="Mobile Number"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="Enter 10-digit mobile number"
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                />
-
-                <div className="v2-password-wrap">
-                  <label htmlFor="login-password" className="v2-field__label">
-                    Password
-                  </label>
-                  <div className="v2-password-box">
-                    <input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      placeholder="Enter password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="v2-field__input"
-                    />
-                    <button
-                      type="button"
-                      className="v2-password-toggle"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-
-                <Button type="submit" variant="primary" size="lg" fullWidth>
-                  Log In
-                </Button>
-              </form>
-            </>
-          )}
+          <div className="v2-auth-footer">
+            <span>New to V2 BOUTIQUE?</span>
+            <Link to="/register" className="v2-auth-link">
+              Create Account
+            </Link>
+          </div>
         </div>
       </Container>
     </Section>
