@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, CreditCard, Lock, Plus, Truck } from 'lucide-react';
 import { Badge, Button, Container, Divider, Input, Section } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -16,6 +16,7 @@ import {
   type DeliveryAddressSnapshot,
   type PaymentMethod,
 } from '@/services/orderService';
+import { clearBuyNowItem, readBuyNowItem } from '@/utils/buyNowStorage';
 import { loadRazorpayScript } from '@/utils/razorpayLoader';
 import './CheckoutPage.css';
 import '../auth/AuthPage.css';
@@ -35,8 +36,22 @@ const EMPTY_NEW_ADDRESS: CustomerAddressInput = {
 
 export function CheckoutPage() {
   const { user } = useAuth();
-  const { items, subtotal, openCart, clearCart } = useCart();
+  const { items: cartItems, openCart, clearCart } = useCart();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isBuyNowMode = searchParams.get('mode') === 'buy-now';
+  const buyNowItem = useMemo(
+    () => (isBuyNowMode ? readBuyNowItem() : null),
+    [isBuyNowMode]
+  );
+  const items = useMemo(
+    () => (isBuyNowMode ? (buyNowItem ? [buyNowItem] : []) : cartItems),
+    [isBuyNowMode, buyNowItem, cartItems]
+  );
+  const subtotal = useMemo(
+    () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    [items]
+  );
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
@@ -186,10 +201,15 @@ export function CheckoutPage() {
         })),
         paymentMethod,
         idempotencyKey,
+        isBuyNow: isBuyNowMode,
       });
 
       if (paymentMethod === 'cod') {
-        clearCart();
+        if (isBuyNowMode) {
+          clearBuyNowItem();
+        } else {
+          clearCart();
+        }
         navigate(`/order-confirmation/${orderRes.orderNumber}`, { replace: true });
         return;
       }
@@ -222,7 +242,11 @@ export function CheckoutPage() {
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
             });
-            clearCart();
+            if (isBuyNowMode) {
+              clearBuyNowItem();
+            } else {
+              clearCart();
+            }
             navigate(
               `/order-confirmation/${verification.orderNumber ?? orderRes.orderNumber}`,
               { replace: true }
@@ -511,9 +535,11 @@ export function CheckoutPage() {
                   <Button variant="primary" size="lg" onClick={() => setStep(3)}>
                     Continue to Payment
                   </Button>
-                  <Button variant="outline" size="lg" onClick={openCart}>
-                    Edit Cart
-                  </Button>
+                  {!isBuyNowMode && (
+                    <Button variant="outline" size="lg" onClick={openCart}>
+                      Edit Cart
+                    </Button>
+                  )}
                 </div>
               </>
             )}

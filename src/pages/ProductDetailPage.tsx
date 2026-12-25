@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Heart, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Badge, Button, Container, Divider, ProductCard, QuickViewModal, Section } from '@/components/ui';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useProducts } from '@/hooks/useProducts';
+import { saveBuyNowItem } from '@/utils/buyNowStorage';
 import type { ProductItem } from '@/types/product';
 import './ProductDetailPage.css';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { items: cartItems, addItem, updateQuantity, removeItem, openCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { products } = useProducts();
@@ -74,7 +76,7 @@ export function ProductDetailPage() {
     }
 
     setErrorMessage('');
-    addItem({
+    const itemPayload = {
       productId: product.id,
       slug: product.slug,
       name: product.name,
@@ -83,13 +85,16 @@ export function ProductDetailPage() {
       size: selectedSize || 'One Size',
       colour: selectedColour,
       quantity,
-    });
+    };
 
     if (mode === 'buy') {
-      openCart();
-    } else {
-      setAddedNotice(true);
+      saveBuyNowItem(itemPayload);
+      navigate('/checkout?mode=buy-now');
+      return;
     }
+
+    addItem(itemPayload);
+    setAddedNotice(true);
   };
 
   return (

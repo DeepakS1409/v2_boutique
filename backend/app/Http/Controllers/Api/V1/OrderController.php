@@ -104,6 +104,7 @@ class OrderController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
             'paymentMethod' => ['required', 'string', 'in:cod,razorpay'],
             'idempotencyKey' => ['required', 'string', 'max:120'],
+            'isBuyNow' => ['nullable', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -131,7 +132,7 @@ class OrderController extends Controller
             $request->input('items'),
             'cod',
             $idempotencyKey,
-            true
+            ! $request->boolean('isBuyNow')
         );
 
         if (isset($result['error'])) {

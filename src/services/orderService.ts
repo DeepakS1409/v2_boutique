@@ -60,6 +60,7 @@ export interface CreateCheckoutOrderInput {
   }[];
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
+  isBuyNow?: boolean;
 }
 
 export interface CreateCheckoutOrderResponse {
