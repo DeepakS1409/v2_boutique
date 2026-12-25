@@ -15,7 +15,7 @@ class AdminDashboardController extends Controller
 {
     public function summary(): JsonResponse
     {
-        $orders = Order::query()->orderByDesc('created_at')->get();
+        $orders = Order::query()->with(['items.product.images'])->orderByDesc('created_at')->get();
         $products = Product::query()->with(['category', 'images'])->get();
         $totalCustomers = User::query()->where('role', 'customer')->count();
         $payments = Payment::query()->orderByDesc('created_at')->limit(25)->get();
@@ -54,18 +54,28 @@ class AdminDashboardController extends Controller
             ];
         }
 
-        $recentOrders = $orders->take(6)->map(fn (Order $order) => [
-            'id' => $order->id,
-            'orderNumber' => $order->order_number,
-            'customerName' => $order->delivery_address_snapshot['fullName']
-                ?? $order->delivery_address_snapshot['full_name']
-                ?? 'Customer',
-            'totalAmount' => (float) $order->total_amount,
-            'paymentMethod' => $order->payment_method,
-            'paymentStatus' => $order->payment_status,
-            'orderStatus' => $order->order_status,
-            'createdAt' => $order->created_at?->toIso8601String(),
-        ])->values();
+        $recentOrders = $orders->take(6)->map(function (Order $order) {
+            $firstItem = $order->items->first();
+            $image = $firstItem?->product_image_snapshot;
+            if (! $image && $firstItem?->product) {
+                $image = $firstItem->product->images->sortBy('image_position')->first()?->image_url ?? '';
+            }
+
+            return [
+                'id' => $order->id,
+                'orderNumber' => $order->order_number,
+                'customerName' => $order->delivery_address_snapshot['fullName']
+                    ?? $order->delivery_address_snapshot['full_name']
+                    ?? 'Customer',
+                'image' => $image ?? '',
+                'itemsCount' => $order->items->count(),
+                'totalAmount' => (float) $order->total_amount,
+                'paymentMethod' => $order->payment_method,
+                'paymentStatus' => $order->payment_status,
+                'orderStatus' => $order->order_status,
+                'createdAt' => $order->created_at?->toIso8601String(),
+            ];
+        })->values();
 
         // Best-selling products from real order_items if available
         $orderItems = OrderItem::query()->get();
@@ -93,6 +103,7 @@ class AdminDashboardController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'category' => $p->category?->name ?? 'Catalogue',
+                'image' => $p->images->sortBy('image_position')->first()?->image_url ?? '',
                 'stockQuantity' => (int) $p->stock_quantity,
                 'status' => $p->status,
             ])

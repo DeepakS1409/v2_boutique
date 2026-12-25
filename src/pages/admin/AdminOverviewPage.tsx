@@ -8,7 +8,8 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
-import { Badge, Button } from '@/components/ui';
+import { AdminImageLightbox } from '@/components/admin/AdminImageLightbox';
+import { Badge, Button, OrderItemThumb } from '@/components/ui';
 import {
   fetchAdminDashboardSummary,
   type AdminDashboardSummary,
@@ -28,6 +29,7 @@ export function AdminOverviewPage() {
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ title: string; subtitle?: string; url: string } | null>(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -260,6 +262,7 @@ export function AdminOverviewPage() {
             <table className="v2-admin-table">
               <thead>
                 <tr>
+                  <th>Product</th>
                   <th>Order #</th>
                   <th>Customer</th>
                   <th>Total</th>
@@ -270,6 +273,23 @@ export function AdminOverviewPage() {
               <tbody>
                 {summary.recentOrders.map((order) => (
                   <tr key={order.id}>
+                    <td>
+                      <OrderItemThumb
+                        src={order.image}
+                        alt={order.orderNumber}
+                        size="sm"
+                        onClick={
+                          order.image
+                            ? () =>
+                                setPreview({
+                                  title: order.orderNumber,
+                                  subtitle: `Customer: ${order.customerName}`,
+                                  url: order.image!,
+                                })
+                            : undefined
+                        }
+                      />
+                    </td>
                     <td><strong>{order.orderNumber}</strong></td>
                     <td>{order.customerName}</td>
                     <td>{formatMoney(order.totalAmount)}</td>
@@ -323,7 +343,26 @@ export function AdminOverviewPage() {
                 <tbody>
                   {summary.bestSellingProducts.map((item) => (
                     <tr key={item.productId}>
-                      <td><strong>{item.name}</strong></td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                          <OrderItemThumb
+                            src={item.image}
+                            alt={item.name}
+                            size="sm"
+                            onClick={
+                              item.image
+                                ? () =>
+                                    setPreview({
+                                      title: item.name,
+                                      subtitle: `${item.unitsSold} units sold`,
+                                      url: item.image,
+                                    })
+                                : undefined
+                            }
+                          />
+                          <strong>{item.name}</strong>
+                        </div>
+                      </td>
                       <td>{item.unitsSold}</td>
                       <td>{formatMoney(item.revenue)}</td>
                     </tr>
@@ -371,7 +410,26 @@ export function AdminOverviewPage() {
                 <tbody>
                   {summary.lowStockAlerts.map((item) => (
                     <tr key={item.id}>
-                      <td><strong>{item.name}</strong></td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                          <OrderItemThumb
+                            src={item.image}
+                            alt={item.name}
+                            size="sm"
+                            onClick={
+                              item.image
+                                ? () =>
+                                    setPreview({
+                                      title: item.name,
+                                      subtitle: `${item.category} · ${item.stockQuantity} in stock`,
+                                      url: item.image!,
+                                    })
+                                : undefined
+                            }
+                          />
+                          <strong>{item.name}</strong>
+                        </div>
+                      </td>
                       <td>{item.category}</td>
                       <td>
                         <Badge variant={item.stockQuantity === 0 ? 'dark' : 'accent'}>
@@ -386,6 +444,14 @@ export function AdminOverviewPage() {
           )}
         </div>
       </div>
+
+      <AdminImageLightbox
+        open={Boolean(preview)}
+        title={preview?.title ?? ''}
+        subtitle={preview?.subtitle}
+        images={preview ? [{ url: preview.url, label: preview.title }] : []}
+        onClose={() => setPreview(null)}
+      />
     </>
   );
 }

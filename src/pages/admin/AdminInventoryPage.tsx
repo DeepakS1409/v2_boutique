@@ -1,9 +1,16 @@
+import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { Badge } from '@/components/ui';
+import { AdminImageLightbox, type LightboxImageItem } from '@/components/admin/AdminImageLightbox';
+import { Badge, OrderItemThumb } from '@/components/ui';
 import { useAdmin } from '@/context/AdminContext';
 
 export function AdminInventoryPage() {
   const { products, settings, updateStock } = useAdmin();
+  const [preview, setPreview] = useState<{
+    title: string;
+    subtitle: string;
+    images: LightboxImageItem[];
+  } | null>(null);
 
   return (
     <>
@@ -17,6 +24,7 @@ export function AdminInventoryPage() {
           <thead>
             <tr>
               <th>Product</th>
+              <th>SKU / ID</th>
               <th>Available Stock</th>
               <th>Stock Status</th>
               <th>Quick Adjust</th>
@@ -35,9 +43,29 @@ export function AdminInventoryPage() {
               return (
                 <tr key={product.id}>
                   <td>
-                    <strong>{product.name}</strong>
-                    <div className="type-caption text-muted">{product.category}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                      <OrderItemThumb
+                        src={product.images[0]}
+                        alt={product.name}
+                        size="sm"
+                        onClick={() =>
+                          setPreview({
+                            title: product.name,
+                            subtitle: `${product.category} · ${product.stock} in stock`,
+                            images: product.images.map((url, idx) => ({
+                              url,
+                              label: `${product.name} — Photo ${idx + 1}`,
+                            })),
+                          })
+                        }
+                      />
+                      <div>
+                        <strong>{product.name}</strong>
+                        <div className="type-caption text-muted">{product.category}</div>
+                      </div>
+                    </div>
                   </td>
+                  <td className="type-caption text-muted">{product.id.toUpperCase()}</td>
                   <td>
                     <strong>{product.stock}</strong>
                   </td>
@@ -84,6 +112,14 @@ export function AdminInventoryPage() {
           </tbody>
         </table>
       </div>
+
+      <AdminImageLightbox
+        open={Boolean(preview)}
+        title={preview?.title ?? ''}
+        subtitle={preview?.subtitle}
+        images={preview?.images ?? []}
+        onClose={() => setPreview(null)}
+      />
     </>
   );
 }

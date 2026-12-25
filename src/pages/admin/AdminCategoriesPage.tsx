@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { Badge, Button, Input } from '@/components/ui';
+import { AdminImageLightbox, type LightboxImageItem } from '@/components/admin/AdminImageLightbox';
+import { Badge, Button, Input, OrderItemThumb } from '@/components/ui';
 import { useAdmin } from '@/context/AdminContext';
 import type { AdminCategoryRecord } from '@/data/adminSampleData';
 
@@ -14,6 +15,11 @@ export function AdminCategoriesPage() {
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<'active' | 'archived'>('active');
   const [error, setError] = useState('');
+  const [preview, setPreview] = useState<{
+    title: string;
+    subtitle: string;
+    images: LightboxImageItem[];
+  } | null>(null);
 
   const startAdd = () => {
     setEditingId(null);
@@ -127,11 +133,33 @@ export function AdminCategoriesPage() {
           </thead>
           <tbody>
             {categories.map((cat) => {
-              const count = products.filter((p) => p.category === cat.name).length;
+              const categoryProducts = products.filter((p) => p.category === cat.name);
+              const count = categoryProducts.length;
+              const thumbUrl = categoryProducts[0]?.images[0] ?? '';
               return (
                 <tr key={cat.id}>
                   <td>
-                    <strong>{cat.name}</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                      <OrderItemThumb
+                        src={thumbUrl}
+                        alt={cat.name}
+                        size="sm"
+                        onClick={
+                          categoryProducts.length > 0
+                            ? () =>
+                                setPreview({
+                                  title: cat.name,
+                                  subtitle: `${count} products in category`,
+                                  images: categoryProducts.map((p) => ({
+                                    url: p.images[0],
+                                    label: p.name,
+                                  })),
+                                })
+                            : undefined
+                        }
+                      />
+                      <strong>{cat.name}</strong>
+                    </div>
                   </td>
                   <td>{count}</td>
                   <td className="text-secondary">{cat.description}</td>
@@ -188,6 +216,14 @@ export function AdminCategoriesPage() {
           </tbody>
         </table>
       </div>
+
+      <AdminImageLightbox
+        open={Boolean(preview)}
+        title={preview?.title ?? ''}
+        subtitle={preview?.subtitle}
+        images={preview?.images ?? []}
+        onClose={() => setPreview(null)}
+      />
     </>
   );
 }

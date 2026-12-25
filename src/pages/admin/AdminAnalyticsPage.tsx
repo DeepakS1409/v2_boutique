@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { AdminImageLightbox } from '@/components/admin/AdminImageLightbox';
+import { Button, OrderItemThumb } from '@/components/ui';
 import {
   fetchAdminDashboardSummary,
   type AdminDashboardSummary,
@@ -10,6 +11,7 @@ export function AdminAnalyticsPage() {
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ title: string; subtitle?: string; url: string } | null>(null);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -151,6 +153,66 @@ export function AdminAnalyticsPage() {
           </table>
         </div>
       </div>
+
+      <div className="v2-admin-card" style={{ padding: 0 }}>
+        <div style={{ padding: 'var(--space-5)', borderBottom: '1px solid var(--admin-border)' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Best-Selling Product Performance</h2>
+        </div>
+
+        {summary.bestSellingProducts.length === 0 ? (
+          <div style={{ padding: 'var(--space-5)', color: 'var(--admin-text-muted)', fontSize: '0.875rem' }}>
+            No product sales data recorded yet.
+          </div>
+        ) : (
+          <div className="v2-admin-table-wrap" style={{ border: 0 }}>
+            <table className="v2-admin-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Units Sold</th>
+                  <th>Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.bestSellingProducts.map((item) => (
+                  <tr key={item.productId}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                        <OrderItemThumb
+                          src={item.image}
+                          alt={item.name}
+                          size="sm"
+                          onClick={
+                            item.image
+                              ? () =>
+                                  setPreview({
+                                    title: item.name,
+                                    subtitle: `${item.unitsSold} units sold`,
+                                    url: item.image,
+                                  })
+                              : undefined
+                          }
+                        />
+                        <strong>{item.name}</strong>
+                      </div>
+                    </td>
+                    <td>{item.unitsSold}</td>
+                    <td><strong>{formatMoney(item.revenue)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <AdminImageLightbox
+        open={Boolean(preview)}
+        title={preview?.title ?? ''}
+        subtitle={preview?.subtitle}
+        images={preview ? [{ url: preview.url, label: preview.title }] : []}
+        onClose={() => setPreview(null)}
+      />
     </>
   );
 }

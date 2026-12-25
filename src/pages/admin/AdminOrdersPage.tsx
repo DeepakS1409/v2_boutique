@@ -985,11 +985,16 @@ export function AdminOrdersPage() {
                           key={index}
                           style={{
                             display: 'grid',
-                            gridTemplateColumns: '2fr 1fr 1fr 5rem auto',
+                            gridTemplateColumns: 'auto 2fr 1fr 1fr 5rem auto',
                             gap: 'var(--space-2)',
                             alignItems: 'center',
                           }}
                         >
+                          <OrderItemThumb
+                            src={prod?.image}
+                            alt={prod?.name ?? 'Product'}
+                            size="sm"
+                          />
                           <select
                             className="v2-field__input"
                             value={line.productId}

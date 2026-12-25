@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Eye, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
-import { Badge, Button, Input } from '@/components/ui';
+import { AdminImageLightbox, type LightboxImageItem } from '@/components/admin/AdminImageLightbox';
+import { Badge, Button, Input, OrderItemThumb } from '@/components/ui';
 import { useAdmin } from '@/context/AdminContext';
 import type { AdminProductRecord } from '@/data/adminSampleData';
 
@@ -47,6 +48,11 @@ export function AdminProductsPage() {
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [lightbox, setLightbox] = useState<{
+    title: string;
+    subtitle?: string;
+    images: LightboxImageItem[];
+  } | null>(null);
 
   const filtered = products.filter((p) => {
     if (statusFilter !== 'all' && p.status !== statusFilter) return false;
@@ -448,10 +454,20 @@ export function AdminProductsPage() {
               <tr key={p.id}>
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <img
+                    <OrderItemThumb
                       src={p.images[0]}
                       alt={p.name}
-                      style={{ width: '3rem', height: '4rem', objectFit: 'cover' }}
+                      size="sm"
+                      onClick={() =>
+                        setLightbox({
+                          title: p.name,
+                          subtitle: `${p.category} · ${formatMoney(p.sellingPrice)}`,
+                          images: p.images.map((url, idx) => ({
+                            url,
+                            label: `${p.name} — Photo ${idx + 1}`,
+                          })),
+                        })
+                      }
                     />
                     <div>
                       <strong>{p.name}</strong>
@@ -522,6 +538,14 @@ export function AdminProductsPage() {
           </tbody>
         </table>
       </div>
+
+      <AdminImageLightbox
+        open={Boolean(lightbox)}
+        title={lightbox?.title ?? ''}
+        subtitle={lightbox?.subtitle}
+        images={lightbox?.images ?? []}
+        onClose={() => setLightbox(null)}
+      />
     </>
   );
 }

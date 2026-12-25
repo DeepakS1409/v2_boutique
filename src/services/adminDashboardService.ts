@@ -18,6 +18,8 @@ export interface AdminRecentOrder {
   id: string;
   orderNumber: string;
   customerName: string;
+  image?: string;
+  itemsCount?: number;
   totalAmount: number;
   paymentMethod: string;
   paymentStatus: string;
@@ -37,6 +39,7 @@ export interface AdminLowStockAlert {
   id: string;
   name: string;
   category: string;
+  image?: string;
   stockQuantity: number;
   status: string;
 }
