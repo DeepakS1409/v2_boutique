@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ShoppingBag, X } from 'lucide-react';
+import { Heart, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import type { ProductItem } from '@/types/product';
@@ -13,7 +13,7 @@ export interface QuickViewModalProps {
 }
 
 export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
-  const { addItem, openCart } = useCart();
+  const { items: cartItems, addItem, updateQuantity, removeItem, openCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [activePhoto, setActivePhoto] = useState<0 | 1>(0);
   const [selectedSize, setSelectedSize] = useState<string>('');
@@ -46,15 +46,22 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
       maximumFractionDigits: 0,
     }).format(amount);
 
+  const defaultColour =
+    product.colours.find((c) => c.available)?.name ??
+    product.colours[0]?.name ??
+    'Default';
+  const existingCartItem = cartItems.find(
+    (entry) =>
+      entry.productId === product.id &&
+      entry.size === (selectedSize || 'One Size') &&
+      entry.colour === defaultColour
+  );
+
   const handleAdd = () => {
     if (product.sizes.length > 0 && !selectedSize) {
       setSizeError('Please select a size.');
       return;
     }
-    const defaultColour =
-      product.colours.find((c) => c.available)?.name ??
-      product.colours[0]?.name ??
-      'Default';
 
     addItem({
       productId: product.id,
@@ -161,17 +168,73 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'auto' }}>
-            <Button
-              type="button"
-              variant="primary"
-              fullWidth
-              disabled={!product.inStock}
-              onClick={handleAdd}
-            >
-              <ShoppingBag size={15} strokeWidth={1.6} />
-              {product.inStock ? 'Add to Bag' : 'Out of Stock'}
-            </Button>
+          <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'auto', alignItems: 'center' }}>
+            {existingCartItem ? (
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 'var(--space-2)',
+                  padding: '0.35rem 0.65rem',
+                  border: '1px solid var(--color-primary)',
+                  backgroundColor: 'var(--color-bg-secondary)',
+                }}
+              >
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <button
+                    type="button"
+                    aria-label="Decrease cart quantity"
+                    onClick={() => updateQuantity(existingCartItem.key, existingCartItem.quantity - 1)}
+                    style={{ width: '1.75rem', height: '1.75rem', border: '1px solid var(--color-border-default)', display: 'grid', placeItems: 'center' }}
+                  >
+                    <Minus size={12} />
+                  </button>
+                  <span className="type-body-sm" style={{ fontWeight: 600 }}>
+                    {existingCartItem.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase cart quantity"
+                    onClick={() => updateQuantity(existingCartItem.key, existingCartItem.quantity + 1)}
+                    style={{ width: '1.75rem', height: '1.75rem', border: '1px solid var(--color-border-default)', display: 'grid', placeItems: 'center' }}
+                  >
+                    <Plus size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Remove from cart"
+                    onClick={() => removeItem(existingCartItem.key)}
+                    style={{ color: 'var(--color-error)', padding: '0.25rem' }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    openCart();
+                  }}
+                >
+                  In Cart · View
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="primary"
+                fullWidth
+                disabled={!product.inStock}
+                onClick={handleAdd}
+              >
+                <ShoppingBag size={15} strokeWidth={1.6} />
+                {product.inStock ? 'Add to Cart' : 'Out of Stock'}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

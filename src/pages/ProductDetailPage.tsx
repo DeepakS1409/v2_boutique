@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Heart, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Check, Heart, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Badge, Button, Container, Divider, ProductCard, QuickViewModal, Section } from '@/components/ui';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -10,7 +10,7 @@ import './ProductDetailPage.css';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
-  const { addItem, openCart } = useCart();
+  const { items: cartItems, addItem, updateQuantity, removeItem, openCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { products } = useProducts();
   const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
@@ -52,6 +52,15 @@ export function ProductDetailPage() {
       currency: product.currency ?? 'USD',
       maximumFractionDigits: 0,
     }).format(amount);
+
+  const activeSizeKey = selectedSize || (product.sizes.length === 0 ? 'One Size' : '');
+  const existingCartItem = cartItems.find(
+    (entry) =>
+      entry.productId === product.id &&
+      (activeSizeKey
+        ? entry.size === activeSizeKey && entry.colour === selectedColour
+        : true)
+  );
 
   const handleAddOrBuy = (mode: 'cart' | 'buy') => {
     if (!product.inStock) {
@@ -318,15 +327,69 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-              <Button
-                variant="primary"
-                size="lg"
-                leftIcon={<ShoppingBag size={15} strokeWidth={1.5} />}
-                onClick={() => handleAddOrBuy('cart')}
-              >
-                Add to Cart
-              </Button>
+            <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', alignItems: 'center' }}>
+              {existingCartItem ? (
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-2)',
+                    padding: '0.35rem 0.65rem',
+                    border: '1px solid var(--color-primary)',
+                    backgroundColor: 'var(--color-bg-secondary)',
+                  }}
+                >
+                  <span className="type-overline" style={{ marginRight: 'var(--space-1)' }}>
+                    In Cart:
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Decrease cart quantity"
+                    onClick={() =>
+                      updateQuantity(existingCartItem.key, existingCartItem.quantity - 1)
+                    }
+                    className="v2-pdp-option-btn"
+                    style={{ width: '2rem', height: '2rem', minWidth: '2rem', paddingInline: 0, display: 'grid', placeItems: 'center' }}
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span className="type-body-sm" style={{ minWidth: '1.5rem', textAlign: 'center', fontWeight: 600 }}>
+                    {existingCartItem.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase cart quantity"
+                    onClick={() =>
+                      updateQuantity(existingCartItem.key, existingCartItem.quantity + 1)
+                    }
+                    className="v2-pdp-option-btn"
+                    style={{ width: '2rem', height: '2rem', minWidth: '2rem', paddingInline: 0, display: 'grid', placeItems: 'center' }}
+                  >
+                    <Plus size={13} />
+                  </button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeItem(existingCartItem.key)}
+                    aria-label="Remove from cart"
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                  <Button type="button" variant="primary" size="sm" onClick={openCart}>
+                    View Cart
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  leftIcon={<ShoppingBag size={15} strokeWidth={1.5} />}
+                  onClick={() => handleAddOrBuy('cart')}
+                >
+                  Add to Cart
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="lg"

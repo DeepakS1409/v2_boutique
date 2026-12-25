@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
-import { Badge, Button, Container, Divider, Section } from '@/components/ui';
+import { Badge, Button, Container, Divider, OrderItemThumb, Section } from '@/components/ui';
 import { fetchOrderByNumber, type CustomerOrder } from '@/services/orderService';
 
 export function OrderConfirmationPage() {
@@ -83,15 +83,23 @@ export function OrderConfirmationPage() {
                     <div
                       key={item.id}
                       style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
+                        display: 'grid',
+                        gridTemplateColumns: '3rem 1fr auto',
                         gap: 'var(--space-3)',
+                        alignItems: 'center',
                       }}
                     >
-                      <span className="type-body-sm text-secondary">
-                        {item.quantity} × {item.productNameSnapshot} ({item.selectedSize},{' '}
-                        {item.selectedColour})
-                      </span>
+                      <OrderItemThumb
+                        src={item.productImageSnapshot}
+                        alt={item.productNameSnapshot}
+                        size="sm"
+                      />
+                      <div>
+                        <p className="type-body-sm">{item.productNameSnapshot}</p>
+                        <p className="type-caption text-muted">
+                          Size: {item.selectedSize} · Colour: {item.selectedColour} · Qty: {item.quantity}
+                        </p>
+                      </div>
                       <span className="type-body-sm">{formatMoney(item.lineTotal)}</span>
                     </div>
                   ))}

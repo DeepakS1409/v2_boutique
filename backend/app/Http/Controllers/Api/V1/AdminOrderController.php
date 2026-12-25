@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use App\Support\OrderPlacementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -25,17 +28,24 @@ class AdminOrderController extends Controller
             ? $order->delivery_address_snapshot
             : [];
 
-        $items = $order->items->map(fn ($item) => [
-            'id' => $item->id,
-            'productId' => $item->product_id,
-            'name' => $item->product_name_snapshot,
-            'image' => $item->product_image_snapshot,
-            'size' => $item->selected_size,
-            'colour' => $item->selected_colour,
-            'quantity' => (int) $item->quantity,
-            'unitPrice' => (float) $item->unit_price,
-            'lineTotal' => (float) $item->line_total,
-        ])->values();
+        $items = $order->items->map(function ($item) {
+            $snapshotImage = $item->product_image_snapshot;
+            if (! $snapshotImage && $item->product) {
+                $snapshotImage = $item->product->images->sortBy('image_position')->first()?->image_url ?? '';
+            }
+
+            return [
+                'id' => $item->id,
+                'productId' => $item->product_id,
+                'name' => $item->product_name_snapshot,
+                'image' => $snapshotImage,
+                'size' => $item->selected_size,
+                'colour' => $item->selected_colour,
+                'quantity' => (int) $item->quantity,
+                'unitPrice' => (float) $item->unit_price,
+                'lineTotal' => (float) $item->line_total,
+            ];
+        })->values();
 
         $itemsSummary = $items
             ->map(fn (array $item) => "{$item['name']} × {$item['quantity']} ({$item['size']})")
@@ -71,7 +81,7 @@ class AdminOrderController extends Controller
     public function index(): JsonResponse
     {
         $orders = Order::query()
-            ->with(['items', 'user'])
+            ->with(['items.product.images', 'user'])
             ->orderByDesc('created_at')
             ->get();
 
@@ -79,6 +89,131 @@ class AdminOrderController extends Controller
             'success' => true,
             'data' => $orders->map(fn (Order $order) => $this->serializeOrder($order))->values(),
         ]);
+    }
+
+    public function directOptions(): JsonResponse
+    {
+        $customers = User::query()
+            ->with('addresses')
+            ->where('role', 'customer')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'email' => $c->email,
+                'mobileNumber' => $c->mobile_number,
+                'addresses' => $c->addresses->map(fn ($a) => [
+                    'id' => $a->id,
+                    'fullName' => $a->full_name,
+                    'mobileNumber' => $a->mobile_number,
+                    'houseFlat' => $a->house_flat,
+                    'street' => $a->street,
+                    'area' => $a->area,
+                    'city' => $a->city,
+                    'state' => $a->state,
+                    'pinCode' => $a->pin_code,
+                    'landmark' => $a->landmark,
+                    'isDefault' => (bool) $a->is_default,
+                ])->values(),
+            ])->values();
+
+        $products = Product::query()
+            ->with(['images', 'variants'])
+            ->where('status', 'active')
+            ->where('stock_quantity', '>', 0)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Product $p) => [
+                'id' => $p->id,
+                'slug' => $p->slug,
+                'name' => $p->name,
+                'price' => (float) $p->selling_price,
+                'stockQuantity' => (int) $p->stock_quantity,
+                'image' => $p->images->sortBy('image_position')->first()?->image_url ?? '',
+                'variants' => $p->variants
+                    ->filter(fn ($v) => $v->is_available && (int) $v->stock_quantity > 0)
+                    ->map(fn ($v) => [
+                        'size' => $v->size,
+                        'colourName' => $v->colour_name,
+                        'stockQuantity' => (int) $v->stock_quantity,
+                    ])->values(),
+            ])->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'customers' => $customers,
+                'products' => $products,
+            ],
+        ]);
+    }
+
+    public function storeDirect(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'customerId' => ['required', 'string'],
+            'address' => ['required', 'array'],
+            'address.fullName' => ['required', 'string', 'max:255'],
+            'address.mobileNumber' => ['required', 'string', 'max:20'],
+            'address.houseFlat' => ['required', 'string', 'max:255'],
+            'address.street' => ['required', 'string', 'max:255'],
+            'address.area' => ['required', 'string', 'max:255'],
+            'address.city' => ['required', 'string', 'max:120'],
+            'address.state' => ['required', 'string', 'max:120'],
+            'address.pinCode' => ['required', 'string', 'max:20'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'string'],
+            'items.*.slug' => ['nullable', 'string'],
+            'items.*.size' => ['required', 'string', 'max:50'],
+            'items.*.colour' => ['required', 'string', 'max:80'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
+            'paymentMethod' => ['required', 'string', 'in:cod,prepaid'],
+            'idempotencyKey' => ['required', 'string', 'max:120'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please complete all required direct order fields.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $customer = User::query()
+            ->where('role', 'customer')
+            ->find((string) $request->input('customerId'));
+
+        if (! $customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Selected customer account was not found.',
+            ], 404);
+        }
+
+        $paymentMethod = $request->input('paymentMethod') === 'prepaid' ? 'razorpay' : 'cod';
+
+        $result = OrderPlacementService::placeOrder(
+            $customer,
+            $request->input('address'),
+            $request->input('items'),
+            $paymentMethod,
+            trim((string) $request->input('idempotencyKey')),
+            false
+        );
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Direct order created successfully.',
+            'data' => $this->serializeOrder($result['order']),
+        ], $result['duplicate'] ? 200 : 201);
     }
 
     public function updateStatus(Request $request, string $id): JsonResponse

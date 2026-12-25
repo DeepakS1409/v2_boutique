@@ -52,6 +52,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/me', [AdminAuthController::class, 'me']);
             Route::get('/dashboard', [AdminDashboardController::class, 'summary']);
             Route::get('/orders', [AdminOrderController::class, 'index']);
+            Route::get('/orders/direct-options', [AdminOrderController::class, 'directOptions']);
+            Route::post('/orders', [AdminOrderController::class, 'storeDirect']);
             Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
         });
     });

@@ -8,6 +8,8 @@ export { Divider } from './Divider';
 export type { DividerProps } from './Divider';
 export { Input } from './Input';
 export type { InputProps } from './Input';
+export { OrderItemThumb } from './OrderItemThumb';
+export type { OrderItemThumbProps } from './OrderItemThumb';
 export { ProductCard } from './ProductCard';
 export type { ProductCardProps } from './ProductCard';
 export { QuickViewModal } from './QuickViewModal';

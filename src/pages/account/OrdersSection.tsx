@@ -1,12 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Divider } from '@/components/ui';
+import { CheckCircle2 } from 'lucide-react';
+import { Badge, Button, Divider, OrderItemThumb } from '@/components/ui';
 import {
   cancelCustomerOrder,
   fetchCustomerOrders,
   type CustomerOrder,
   type PaymentStatus,
 } from '@/services/orderService';
+
+const TRACKING_STEPS = [
+  { key: 'new', label: 'Order Placed' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'packed', label: 'Packed' },
+  { key: 'dispatched', label: 'Dispatched' },
+  { key: 'delivered', label: 'Delivered' },
+];
+
+function getTrackingStepIndex(status: string): number {
+  const s = status.toLowerCase();
+  if (s === 'delivered') return 4;
+  if (s === 'dispatched' || s === 'shipped') return 3;
+  if (s === 'packed' || s === 'processing') return 2;
+  if (s === 'accepted') return 1;
+  return 0;
+}
 
 function formatPaymentStatus(status: PaymentStatus): string {
   switch (status) {
@@ -138,6 +156,55 @@ export function OrdersSection() {
 
                 <Divider />
 
+                {/* Shipment / Order Tracking Timeline */}
+                {order.orderStatus === 'cancelled' ? (
+                  <p className="type-caption" style={{ color: 'var(--color-error)', fontWeight: 600 }}>
+                    This order was cancelled.
+                  </p>
+                ) : (
+                  <div
+                    aria-label="Order tracking timeline"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+                      gap: 'var(--space-2)',
+                    }}
+                  >
+                    {TRACKING_STEPS.map((step, idx) => {
+                      const activeStep = getTrackingStepIndex(order.orderStatus);
+                      const completed = idx <= activeStep;
+                      return (
+                        <div
+                          key={step.key}
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px',
+                            paddingTop: '6px',
+                            borderTop: `2px solid ${
+                              completed ? 'var(--color-primary)' : 'var(--color-border-default)'
+                            }`,
+                          }}
+                        >
+                          <span
+                            className="type-caption"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              color: completed ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
+                              fontWeight: completed ? 600 : 400,
+                            }}
+                          >
+                            {completed && <CheckCircle2 size={12} />}
+                            <span>{step.label}</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
                   {order.items.map((item) => (
                     <div
@@ -149,15 +216,11 @@ export function OrdersSection() {
                         alignItems: 'center',
                       }}
                     >
-                      {item.productImageSnapshot ? (
-                        <img
-                          src={item.productImageSnapshot}
-                          alt={item.productNameSnapshot}
-                          style={{ width: '3.5rem', height: '4.5rem', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        <div style={{ width: '3.5rem', height: '4.5rem', backgroundColor: 'var(--color-bg-tertiary)' }} />
-                      )}
+                      <OrderItemThumb
+                        src={item.productImageSnapshot}
+                        alt={item.productNameSnapshot}
+                        size="md"
+                      />
                       <div>
                         <p className="type-body-sm">{item.productNameSnapshot}</p>
                         <p className="type-caption text-muted">

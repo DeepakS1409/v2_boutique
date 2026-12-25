@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\User;
+use Illuminate\Support\Str;
+
+class OrderPlacementService
+{
+    /**
+     * Validate products/variants, compute server-side prices, persist Order + OrderItems
+     * (with product_image_snapshot) + Payment, and decrement stock.
+     *
+     * @return array{order: Order, duplicate: bool}|array{error: string, status: int}
+     */
+    public static function placeOrder(
+        User $customer,
+        array $addressSnapshot,
+        array $rawItems,
+        string $paymentMethod,
+        string $idempotencyKey,
+        bool $clearCustomerCart = true
+    ): array {
+        $existing = Order::query()
+            ->with(['items', 'user'])
+            ->where('idempotency_key', $idempotencyKey)
+            ->where('user_id', $customer->id)
+            ->first();
+
+        if ($existing) {
+            return ['order' => $existing, 'duplicate' => true];
+        }
+
+        $resolvedItems = [];
+        $subtotal = 0.0;
+
+        foreach ($rawItems as $line) {
+            $productId = (string) $line['product_id'];
+            $slug = isset($line['slug']) ? (string) $line['slug'] : null;
+            $qty = (int) $line['quantity'];
+            $size = (string) $line['size'];
+            $colour = (string) $line['colour'];
+
+            $product = Product::query()
+                ->with(['images', 'variants'])
+                ->where('status', 'active')
+                ->find($productId);
+
+            if (! $product && $slug) {
+                $product = Product::query()
+                    ->with(['images', 'variants'])
+                    ->where('status', 'active')
+                    ->where('slug', $slug)
+                    ->first();
+            }
+
+            if (! $product) {
+                return [
+                    'error' => 'One of the selected outfits is no longer available.',
+                    'status' => 422,
+                ];
+            }
+
+            if ((int) $product->stock_quantity < $qty) {
+                return [
+                    'error' => "Only {$product->stock_quantity} left for \"{$product->name}\".",
+                    'status' => 422,
+                ];
+            }
+
+            $variant = ProductVariant::query()
+                ->where('product_id', $product->id)
+                ->where('size', $size)
+                ->where('colour_name', $colour)
+                ->first();
+
+            if ($variant && (! $variant->is_available || (int) $variant->stock_quantity < $qty)) {
+                return [
+                    'error' => "Selected size or colour for \"{$product->name}\" is out of stock.",
+                    'status' => 422,
+                ];
+            }
+
+            $unitPrice = (float) $product->selling_price;
+            $lineTotal = $unitPrice * $qty;
+            $subtotal += $lineTotal;
+
+            $firstImage = $product->images->sortBy('image_position')->first()?->image_url ?? '';
+
+            $resolvedItems[] = [
+                'product' => $product,
+                'variant' => $variant,
+                'size' => $size,
+                'colour' => $colour,
+                'quantity' => $qty,
+                'unitPrice' => $unitPrice,
+                'lineTotal' => $lineTotal,
+                'image' => $firstImage,
+            ];
+        }
+
+        $deliveryCharge = $subtotal >= 1500 ? 0.0 : 25.0;
+        $totalAmount = $subtotal + $deliveryCharge;
+        $orderNumber = 'V2-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+
+        $order = Order::create([
+            'order_number' => $orderNumber,
+            'user_id' => $customer->id,
+            'delivery_address_snapshot' => $addressSnapshot,
+            'subtotal' => $subtotal,
+            'delivery_charge' => $deliveryCharge,
+            'discount' => 0.0,
+            'total_amount' => $totalAmount,
+            'payment_method' => $paymentMethod,
+            'payment_status' => $paymentMethod === 'cod' ? 'cod_pending' : 'paid',
+            'order_status' => 'pending',
+            'idempotency_key' => $idempotencyKey,
+        ]);
+
+        foreach ($resolvedItems as $entry) {
+            /** @var Product $product */
+            $product = $entry['product'];
+            /** @var ProductVariant|null $variant */
+            $variant = $entry['variant'];
+
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $product->id,
+                'product_name_snapshot' => $product->name,
+                'product_image_snapshot' => $entry['image'],
+                'selected_size' => $entry['size'],
+                'selected_colour' => $entry['colour'],
+                'quantity' => $entry['quantity'],
+                'unit_price' => $entry['unitPrice'],
+                'line_total' => $entry['lineTotal'],
+                'created_at' => now(),
+            ]);
+
+            $product->decrement('stock_quantity', $entry['quantity']);
+            if ($variant) {
+                $variant->decrement('stock_quantity', $entry['quantity']);
+            }
+        }
+
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_provider' => $paymentMethod,
+            'amount' => $totalAmount,
+            'status' => $paymentMethod === 'cod' ? 'cod_pending' : 'captured',
+            'created_at' => now(),
+        ]);
+
+        if ($clearCustomerCart) {
+            $customer->cartItems()->delete();
+        }
+
+        return [
+            'order' => $order->fresh(['items', 'user']),
+            'duplicate' => false,
+        ];
+    }
+}
