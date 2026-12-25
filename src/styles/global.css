@@ -2,6 +2,12 @@
    V2 BOUTIQUE — Global Utilities & Layout Helpers
    ========================================================================== */
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -164,11 +164,7 @@ export function OrdersSection() {
                 ) : (
                   <div
                     aria-label="Order tracking timeline"
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-                      gap: 'var(--space-2)',
-                    }}
+                    className="v2-order-timeline"
                   >
                     {TRACKING_STEPS.map((step, idx) => {
                       const activeStep = getTrackingStepIndex(order.orderStatus);
@@ -176,11 +172,8 @@ export function OrdersSection() {
                       return (
                         <div
                           key={step.key}
+                          className={`v2-order-timeline__step ${completed ? 'v2-order-timeline__step--done' : ''}`.trim()}
                           style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '4px',
-                            paddingTop: '6px',
                             borderTop: `2px solid ${
                               completed ? 'var(--color-primary)' : 'var(--color-border-default)'
                             }`,

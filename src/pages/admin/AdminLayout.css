@@ -462,6 +462,23 @@
   }
 }
 
+.v2-direct-item-row {
+  display: grid;
+  grid-template-columns: auto 2fr 1fr 1fr 5rem auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .v2-direct-item-row {
+    grid-template-columns: auto 1fr;
+    padding: var(--space-3);
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background-color: #f9fafb;
+  }
+}
+
 @media (max-width: 640px) {
   .v2-admin-search,
   .v2-admin-profile-text {
@@ -470,5 +487,24 @@
 
   .v2-admin-stats {
     grid-template-columns: 1fr;
+  }
+
+  .v2-admin-card {
+    padding: var(--space-4);
+  }
+
+  .v2-admin-topbar__title {
+    font-size: 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .v2-chart-bars {
+    gap: var(--space-1);
+    height: 9.5rem;
+  }
+
+  .v2-chart-bar {
+    max-width: 1.5rem;
   }
 }

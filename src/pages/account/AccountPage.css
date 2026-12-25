@@ -85,6 +85,19 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
+.v2-order-timeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.v2-order-timeline__step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+}
+
 @media (max-width: 900px) {
   .v2-account-layout {
     grid-template-columns: 1fr;
@@ -102,5 +115,32 @@
 
   .v2-account-form-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .v2-address-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .v2-account-panel {
+    padding: var(--space-4);
+  }
+
+  .v2-order-timeline {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .v2-order-timeline__step {
+    border-top: 0 !important;
+    border-left: 2px solid var(--color-border-default);
+    padding-top: 2px;
+    padding-bottom: 2px;
+    padding-left: var(--space-3);
+  }
+
+  .v2-order-timeline__step--done {
+    border-left-color: var(--color-primary);
   }
 }

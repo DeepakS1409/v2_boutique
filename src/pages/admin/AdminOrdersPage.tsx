@@ -983,12 +983,7 @@ export function AdminOrdersPage() {
                       return (
                         <div
                           key={index}
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'auto 2fr 1fr 1fr 5rem auto',
-                            gap: 'var(--space-2)',
-                            alignItems: 'center',
-                          }}
+                          className="v2-direct-item-row"
                         >
                           <OrderItemThumb
                             src={prod?.image}
