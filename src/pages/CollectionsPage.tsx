@@ -18,23 +18,29 @@ import {
 import './CollectionsPage.css';
 
 export function CollectionsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { products, loading, error, reload } = useProducts();
   const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
   const [filters, setFilters] = useState<CatalogueFilterState>(() => ({
     ...DEFAULT_CATALOGUE_FILTERS,
-    category: searchParams.get('category') || 'All',
+    category: searchParams.get('category') || DEFAULT_CATALOGUE_FILTERS.category,
     search: searchParams.get('q') || '',
   }));
 
   useEffect(() => {
     const categoryParam = searchParams.get('category');
     const queryParam = searchParams.get('q');
-    setFilters((prev) => ({
-      ...prev,
-      category: categoryParam || 'All',
-      ...(queryParam !== null ? { search: queryParam } : {}),
-    }));
+
+    if (!categoryParam && queryParam === null) {
+      setFilters(DEFAULT_CATALOGUE_FILTERS);
+      return;
+    }
+
+    setFilters({
+      ...DEFAULT_CATALOGUE_FILTERS,
+      category: categoryParam || DEFAULT_CATALOGUE_FILTERS.category,
+      search: queryParam ?? '',
+    });
   }, [searchParams]);
 
   const categories = useMemo(() => getCatalogueCategories(products), [products]);
@@ -52,6 +58,9 @@ export function CollectionsPage() {
 
   const resetFilters = () => {
     setFilters(DEFAULT_CATALOGUE_FILTERS);
+    if (searchParams.toString()) {
+      setSearchParams({}, { replace: true });
+    }
   };
 
   return (
