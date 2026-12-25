@@ -5,11 +5,10 @@
 }
 
 .v2-field__label {
-  font-size: var(--text-overline);
+  font-size: 0.9375rem;
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  letter-spacing: 0;
+  color: var(--color-text-primary);
 }
 
 .v2-field__input {
@@ -19,7 +18,7 @@
   background-color: var(--color-bg-elevated);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-none);
-  font-size: var(--text-body-sm);
+  font-size: 1rem;
   color: var(--color-text-primary);
   transition:
     border-color var(--duration-fast) var(--ease-editorial),

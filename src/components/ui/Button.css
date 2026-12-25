@@ -30,21 +30,24 @@
 
 /* Sizes */
 .v2-btn--sm {
-  height: 2.375rem;
+  height: 2.5rem;
   padding-inline: var(--space-4);
-  font-size: var(--text-overline);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
 }
 
 .v2-btn--md {
   height: 2.875rem;
   padding-inline: var(--space-6);
-  font-size: var(--text-caption);
+  font-size: 0.9375rem;
+  letter-spacing: 0.05em;
 }
 
 .v2-btn--lg {
   height: 3.375rem;
   padding-inline: var(--space-8);
-  font-size: var(--text-caption);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
 }
 
 .v2-btn--full {
