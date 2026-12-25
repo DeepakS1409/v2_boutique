@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { CatalogueFilters } from '@/components/catalogue';
 import { Button, Container, ProductCard, QuickViewModal, Section } from '@/components/ui';
@@ -18,6 +18,7 @@ import {
 import './CollectionsPage.css';
 
 export function CollectionsPage() {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { products, loading, error, reload } = useProducts();
   const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
@@ -41,7 +42,7 @@ export function CollectionsPage() {
       category: categoryParam || DEFAULT_CATALOGUE_FILTERS.category,
       search: queryParam ?? '',
     });
-  }, [searchParams]);
+  }, [searchParams, location.key]);
 
   const categories = useMemo(() => getCatalogueCategories(products), [products]);
   const availableSizes = useMemo(() => getCatalogueSizes(products), [products]);

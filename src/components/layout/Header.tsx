@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Heart, LogOut, Menu, Search, Shield, ShoppingBag, User, X } from 'lucide-react';
 import { Container } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -16,9 +16,34 @@ const NAV_ITEMS = [
   { label: 'About Us', to: '/#story' },
 ];
 
+function isNavItemActive(
+  to: string,
+  pathname: string,
+  search: string,
+  hash: string
+): boolean {
+  if (to === '/') {
+    return pathname === '/' && hash !== '#story';
+  }
+  if (to === '/#story') {
+    return pathname === '/' && hash === '#story';
+  }
+  if (to === '/collections') {
+    const params = new URLSearchParams(search);
+    return pathname === '/collections' && !params.get('category');
+  }
+  if (to.startsWith('/collections?category=')) {
+    const targetCategory = decodeURIComponent(to.split('category=')[1] ?? '');
+    const params = new URLSearchParams(search);
+    return pathname === '/collections' && params.get('category') === targetCategory;
+  }
+  return pathname === to;
+}
+
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { isAuthenticated: isDevAuthed, logout: devLogout } = useDevTestAuth();
   const { totalItems, openCart } = useCart();
@@ -51,18 +76,24 @@ export function Header() {
             </button>
 
             <nav aria-label="Primary navigation" className="v2-header__nav">
-              {NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    `v2-header__link ${isActive ? 'v2-header__link--active' : ''}`.trim()
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
+              {NAV_ITEMS.map((item) => {
+                const active = isNavItemActive(
+                  item.to,
+                  location.pathname,
+                  location.search,
+                  location.hash
+                );
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={`v2-header__link ${active ? 'v2-header__link--active' : ''}`.trim()}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
 
