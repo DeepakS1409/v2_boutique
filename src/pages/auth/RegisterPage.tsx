@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button, Container, Input, Section } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -7,12 +7,12 @@ import { validateIndianMobile } from '@/utils/mobileValidation';
 import './AuthPage.css';
 
 export function RegisterPage() {
-  const { signUp } = useAuth();
+  const { user, loading, isConfigured, signUp } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,6 +21,10 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  if (!loading && user) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -32,17 +36,15 @@ export function RegisterPage() {
       return;
     }
 
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
+    const mobileCheck = validateIndianMobile(mobileNumber);
+    if (!mobileCheck.valid) {
+      setError(mobileCheck.error ?? 'Please enter a valid 10-digit Indian mobile number.');
       return;
     }
 
-    if (mobileNumber.trim()) {
-      const mobileCheck = validateIndianMobile(mobileNumber);
-      if (!mobileCheck.valid) {
-        setError(mobileCheck.error ?? 'Please enter a valid 10-digit Indian mobile number.');
-        return;
-      }
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
     }
 
     if (password.length < 6) {
@@ -60,14 +62,14 @@ export function RegisterPage() {
       const result = await signUp({
         fullName: fullName.trim(),
         email: email.trim(),
-        mobileNumber: mobileNumber.trim() || undefined,
+        mobileNumber: mobileCheck.normalized,
         password,
       });
 
       if (result.needsEmailConfirmation) {
         setSuccess('Your account is created. Please sign in to continue.');
       } else {
-        navigate('/account', { replace: true });
+        navigate('/', { replace: true });
       }
     } catch (err) {
       setError(
@@ -88,9 +90,15 @@ export function RegisterPage() {
             <span className="type-overline text-accent">V2 BOUTIQUE</span>
             <h1 className="type-display-lg">Create Account</h1>
             <p className="type-body-sm text-secondary">
-              Register to save delivery addresses and track your orders.
+              Register with your mobile number to save addresses and track your orders.
             </p>
           </div>
+
+          {!isConfigured && (
+            <div className="v2-auth-alert v2-auth-alert--error" role="alert">
+              Backend API is not configured. Please set VITE_API_BASE_URL.
+            </div>
+          )}
 
           {error && (
             <div className="v2-auth-alert v2-auth-alert--error" role="alert">
@@ -115,6 +123,16 @@ export function RegisterPage() {
             />
 
             <Input
+              label="Mobile Number"
+              type="tel"
+              value={mobileNumber}
+              onChange={(e) => setMobileNumber(e.target.value)}
+              placeholder="10-digit Indian mobile (e.g. 9876543210)"
+              autoComplete="tel"
+              required
+            />
+
+            <Input
               label="Email Address"
               type="email"
               value={email}
@@ -122,15 +140,6 @@ export function RegisterPage() {
               placeholder="you@example.com"
               autoComplete="email"
               required
-            />
-
-            <Input
-              label="Mobile Number (Optional)"
-              type="tel"
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value)}
-              placeholder="9876543210 or +91 9876543210"
-              autoComplete="tel"
             />
 
             <div className="v2-password-wrap">
@@ -190,7 +199,7 @@ export function RegisterPage() {
               variant="primary"
               size="lg"
               fullWidth
-              disabled={submitting}
+              disabled={submitting || !isConfigured}
             >
               {submitting ? 'Creating Account...' : 'Create Account'}
             </Button>

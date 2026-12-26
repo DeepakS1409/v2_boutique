@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AdminAuthController;
 use App\Http\Controllers\Api\V1\AdminDashboardController;
 use App\Http\Controllers\Api\V1\AdminOrderController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -27,10 +28,12 @@ Route::prefix('v1')->group(function () {
     Route::get('/products', [ProductController::class, 'index']);
     Route::get('/products/{slug}', [ProductController::class, 'show']);
 
-    // Customer Authentication (Phase M3)
+    // Customer Authentication (Phase M3 + Mobile Auth)
     Route::prefix('auth')->group(function () {
         Route::post('/register', [AuthController::class, 'register']);
+        Route::post('/register-mobile', [AuthController::class, 'register']);
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
+        Route::post('/login-mobile', [AuthController::class, 'loginMobile'])->middleware('throttle:auth-login');
         Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
             ->middleware('throttle:auth-password-reset');
         Route::post('/reset-password', [AuthController::class, 'resetPassword'])
@@ -69,6 +72,15 @@ Route::prefix('v1')->group(function () {
         Route::put('/addresses/{id}', [AddressController::class, 'update']);
         Route::delete('/addresses/{id}', [AddressController::class, 'destroy']);
         Route::patch('/addresses/{id}/default', [AddressController::class, 'setDefault']);
+    });
+
+    // Customer Cart Persistence
+    Route::prefix('cart')->middleware('auth:sanctum')->group(function () {
+        Route::get('/', [CartController::class, 'index']);
+        Route::post('/merge', [CartController::class, 'merge']);
+        Route::put('/items', [CartController::class, 'upsertItem']);
+        Route::delete('/items', [CartController::class, 'removeItem']);
+        Route::delete('/', [CartController::class, 'clear']);
     });
 
     // Customer Orders & Checkout (COD)

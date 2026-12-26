@@ -21,7 +21,11 @@ class AppServiceProvider extends ServiceProvider
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
 
         RateLimiter::for('auth-login', function (Request $request) {
-            $identifier = strtolower((string) ($request->input('identifier') ?? $request->input('email', '')));
+            $identifier = strtolower((string) (
+                $request->input('identifier')
+                ?? $request->input('mobile_number')
+                ?? $request->input('email', '')
+            ));
 
             return Limit::perMinute(5)->by($identifier.'|'.$request->ip());
         });

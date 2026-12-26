@@ -3,17 +3,18 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button, Container, Input, Section } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { validateIndianMobile } from '@/utils/mobileValidation';
 import './AuthPage.css';
 
 export function LoginPage() {
-  const { user, loading, isConfigured, signIn } = useAuth();
+  const { user, loading, isConfigured, signInMobile } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const redirectTo = searchParams.get('redirect') || '/account';
+  const redirectTo = searchParams.get('redirect') || '/';
   const infoMessage = searchParams.get('message') || '';
 
-  const [email, setEmail] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -27,10 +28,12 @@ export function LoginPage() {
     e.preventDefault();
     setError('');
 
-    if (!email.trim()) {
-      setError('Please enter your email address.');
+    const mobileCheck = validateIndianMobile(mobileNumber);
+    if (!mobileCheck.valid) {
+      setError(mobileCheck.error ?? 'Please enter a valid 10-digit Indian mobile number.');
       return;
     }
+
     if (!password) {
       setError('Please enter your password.');
       return;
@@ -38,13 +41,13 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await signIn({ email: email.trim(), password });
+      await signInMobile({ mobileNumber: mobileNumber.trim(), password });
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Email or password is incorrect. Please try again.'
+          : 'Mobile number or password is incorrect. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -59,7 +62,7 @@ export function LoginPage() {
             <span className="type-overline text-accent">V2 BOUTIQUE</span>
             <h1 className="type-display-lg">Customer Sign In</h1>
             <p className="type-body-sm text-secondary">
-              Sign in to view your orders, saved addresses, and account details.
+              Sign in with your registered mobile number to shop and track your orders.
             </p>
           </div>
 
@@ -83,12 +86,12 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} className="v2-auth-form" noValidate>
             <Input
-              label="Email Address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
+              label="Mobile Number"
+              type="tel"
+              value={mobileNumber}
+              onChange={(e) => setMobileNumber(e.target.value)}
+              placeholder="10-digit mobile number (e.g. 9876543210)"
+              autoComplete="tel"
               required
             />
 
@@ -131,14 +134,14 @@ export function LoginPage() {
               fullWidth
               disabled={submitting || !isConfigured}
             >
-              {submitting ? 'Signing in...' : 'Sign In'}
+              {submitting ? 'Signing in...' : 'Login'}
             </Button>
           </form>
 
           <div className="v2-auth-footer">
-            <span>New to V2 BOUTIQUE?</span>
+            <span>Don&apos;t have an account?</span>
             <Link to="/register" className="v2-auth-link">
-              Create Account
+              Sign Up
             </Link>
           </div>
         </div>

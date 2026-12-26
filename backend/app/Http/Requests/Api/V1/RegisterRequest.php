@@ -37,20 +37,32 @@ class RegisterRequest extends FormRequest
                 Rule::unique('mongodb.users', 'email'),
             ],
             'mobile_number' => [
-                'nullable',
+                'required',
                 'string',
-                'max:20',
+                'regex:/^\+91[6-9]\d{9}$/',
                 Rule::unique('mongodb.users', 'mobile_number'),
             ],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'mobile_number.required' => 'Please enter your 10-digit Indian mobile number.',
+            'mobile_number.regex' => 'Please enter a valid 10-digit Indian mobile number.',
+            'mobile_number.unique' => 'An account with this mobile number already exists. Please sign in.',
+            'email.unique' => 'An account with this email already exists. Please sign in.',
+        ];
+    }
+
     protected function failedValidation(Validator $validator): void
     {
+        $firstError = $validator->errors()->first() ?: 'Please check your registration details.';
+
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'Please check your registration details.',
+            'message' => $firstError,
             'errors' => $validator->errors(),
         ], 422));
     }

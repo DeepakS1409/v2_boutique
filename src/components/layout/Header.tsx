@@ -44,7 +44,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { isAuthenticated: isDevAuthed, logout: devLogout } = useDevTestAuth();
   const { totalItems, openCart } = useCart();
   const { wishlistCount } = useWishlist();
@@ -54,6 +54,15 @@ export function Header() {
     devLogout();
     navigate('/login', { replace: true });
   };
+
+  const handleCustomerLogout = async () => {
+    setMobileOpen(false);
+    await signOut();
+    navigate('/', { replace: true });
+  };
+
+  const customerDisplayName =
+    user?.name?.trim() || user?.fullName?.trim() || 'Account';
 
   return (
     <>
@@ -123,17 +132,46 @@ export function Header() {
                 <LogOut size={18} strokeWidth={1.5} />
                 <span className="v2-header__action-label type-overline">Log Out</span>
               </button>
+            ) : user ? (
+              <>
+                <Link
+                  to="/account"
+                  className="v2-header__icon-btn"
+                  aria-label="My Account"
+                >
+                  <User size={18} strokeWidth={1.5} />
+                  <span className="v2-header__action-label type-overline">
+                    {customerDisplayName}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="v2-header__icon-btn"
+                  aria-label="Logout"
+                  onClick={() => void handleCustomerLogout()}
+                >
+                  <LogOut size={18} strokeWidth={1.5} />
+                  <span className="v2-header__action-label type-overline">Logout</span>
+                </button>
+              </>
             ) : (
-              <Link
-                to={user ? '/account' : '/login'}
-                className="v2-header__icon-btn"
-                aria-label={user ? 'My Account' : 'Log In'}
-              >
-                <User size={18} strokeWidth={1.5} />
-                <span className="v2-header__action-label type-overline">
-                  {user ? 'Account' : 'Log In'}
-                </span>
-              </Link>
+              <>
+                <Link
+                  to="/login"
+                  className="v2-header__icon-btn"
+                  aria-label="Login"
+                >
+                  <User size={18} strokeWidth={1.5} />
+                  <span className="v2-header__action-label type-overline">Login</span>
+                </Link>
+                <Link
+                  to="/register"
+                  className="v2-header__icon-btn"
+                  aria-label="Sign Up"
+                >
+                  <span className="v2-header__action-label type-overline">Sign Up</span>
+                </Link>
+              </>
             )}
             <button
               type="button"
@@ -189,14 +227,41 @@ export function Header() {
             >
               Log Out
             </button>
+          ) : user ? (
+            <>
+              <Link
+                to="/account"
+                className="v2-mobile-drawer__link"
+                onClick={() => setMobileOpen(false)}
+              >
+                {customerDisplayName} (My Account)
+              </Link>
+              <button
+                type="button"
+                className="v2-mobile-drawer__link"
+                style={{ textAlign: 'left' }}
+                onClick={() => void handleCustomerLogout()}
+              >
+                Logout
+              </button>
+            </>
           ) : (
-            <Link
-              to={user ? '/account' : '/login'}
-              className="v2-mobile-drawer__link"
-              onClick={() => setMobileOpen(false)}
-            >
-              {user ? 'My Account' : 'Log In'}
-            </Link>
+            <>
+              <Link
+                to="/login"
+                className="v2-mobile-drawer__link"
+                onClick={() => setMobileOpen(false)}
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="v2-mobile-drawer__link"
+                onClick={() => setMobileOpen(false)}
+              >
+                Sign Up
+              </Link>
+            </>
           )}
           <Link
             to="/admin/login"

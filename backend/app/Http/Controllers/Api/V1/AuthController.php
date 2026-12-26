@@ -84,6 +84,63 @@ class AuthController extends Controller
         ]);
     }
 
+    public function loginMobile(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'mobile_number' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter your mobile number and password.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $mobile = IdentifierNormalizer::normalizeMobile((string) $request->input('mobile_number'));
+        if (! $mobile || ! preg_match('/^\+91[6-9]\d{9}$/', $mobile)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid 10-digit Indian mobile number.',
+            ], 422);
+        }
+
+        $user = User::where('mobile_number', $mobile)->first();
+
+        if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mobile number or password is incorrect.',
+            ], 401);
+        }
+
+        if ($user->role !== 'customer') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please use the Admin Portal to sign in with an admin account.',
+            ], 403);
+        }
+
+        if (! (bool) ($user->is_active ?? true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This account is currently inactive.',
+            ], 403);
+        }
+
+        $token = $user->createToken('customer-api')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'user' => new UserResource($user),
+                'token' => $token,
+            ],
+        ]);
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()?->currentAccessToken()?->delete();
