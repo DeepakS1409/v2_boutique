@@ -102,7 +102,7 @@ class OrderController extends Controller
             'items.*.size' => ['required', 'string', 'max:50'],
             'items.*.colour' => ['required', 'string', 'max:80'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
-            'paymentMethod' => ['required', 'string', 'in:cod,razorpay'],
+            'paymentMethod' => ['nullable', 'string', 'in:whatsapp,cod'],
             'idempotencyKey' => ['required', 'string', 'max:120'],
             'isBuyNow' => ['nullable', 'boolean'],
         ]);
@@ -117,20 +117,13 @@ class OrderController extends Controller
 
         $user = $request->user();
         $idempotencyKey = trim((string) $request->input('idempotencyKey'));
-        $paymentMethod = (string) $request->input('paymentMethod');
-
-        if ($paymentMethod === 'razorpay') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Online Razorpay checkout requires merchant keys on the server. Please select Cash on Delivery.',
-            ], 422);
-        }
+        $paymentMethod = (string) ($request->input('paymentMethod') ?: 'whatsapp');
 
         $result = OrderPlacementService::placeOrder(
             $user,
             $request->input('address'),
             $request->input('items'),
-            'cod',
+            $paymentMethod,
             $idempotencyKey,
             ! $request->boolean('isBuyNow')
         );
@@ -151,8 +144,13 @@ class OrderController extends Controller
             'data' => [
                 'orderId' => $order->id,
                 'orderNumber' => $order->order_number,
+                'subtotal' => (float) $order->subtotal,
+                'deliveryCharge' => (float) $order->delivery_charge,
                 'totalAmount' => (float) $order->total_amount,
                 'paymentMethod' => $order->payment_method,
+                'paymentStatus' => $order->payment_status,
+                'orderStatus' => $order->order_status,
+                'order' => $this->serializeCustomerOrder($order),
             ],
         ], $result['duplicate'] ? 200 : 201);
     }
@@ -172,7 +170,7 @@ class OrderController extends Controller
             ], 404);
         }
 
-        if (! in_array($order->order_status, ['pending', 'confirmed'], true)) {
+        if (! in_array($order->order_status, ['new', 'pending', 'confirmed'], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'This order can no longer be cancelled.',

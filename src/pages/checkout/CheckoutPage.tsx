@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, CreditCard, Lock, Plus, Truck } from 'lucide-react';
+import { ArrowLeft, Check, MessageCircle, Plus } from 'lucide-react';
 import { Badge, Button, Container, Divider, Input, Section } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -12,12 +12,11 @@ import {
 } from '@/services/accountService';
 import {
   createCheckoutOrder,
-  verifyRazorpayPayment,
+  type CustomerOrder,
   type DeliveryAddressSnapshot,
-  type PaymentMethod,
 } from '@/services/orderService';
 import { clearBuyNowItem, readBuyNowItem } from '@/utils/buyNowStorage';
-import { loadRazorpayScript } from '@/utils/razorpayLoader';
+import { buildWhatsAppOrderUrl } from '@/utils/whatsappOrder';
 import './CheckoutPage.css';
 import '../auth/AuthPage.css';
 
@@ -53,13 +52,12 @@ export function CheckoutPage() {
     [items]
   );
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [newAddress, setNewAddress] = useState<CustomerAddressInput>(EMPTY_NEW_ADDRESS);
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
   const [loadingAddresses, setLoadingAddresses] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -168,6 +166,7 @@ export function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
+    if (submitting) return;
     if (!selectedAddress) {
       setError('Please select a delivery address.');
       setStep(1);
@@ -199,78 +198,54 @@ export function CheckoutPage() {
           colour: item.colour,
           quantity: item.quantity,
         })),
-        paymentMethod,
+        paymentMethod: 'whatsapp',
         idempotencyKey,
         isBuyNow: isBuyNowMode,
       });
 
-      if (paymentMethod === 'cod') {
-        if (isBuyNowMode) {
-          clearBuyNowItem();
-        } else {
-          clearCart();
-        }
-        navigate(`/order-confirmation/${orderRes.orderNumber}`, { replace: true });
-        return;
+      const orderForWhatsApp: CustomerOrder = orderRes.order ?? {
+        id: orderRes.orderId,
+        orderNumber: orderRes.orderNumber,
+        deliveryAddress: addressSnapshot,
+        subtotal,
+        deliveryCharge,
+        discount: 0,
+        totalAmount: orderRes.totalAmount,
+        paymentMethod: 'whatsapp',
+        paymentStatus: 'pending',
+        orderStatus: 'new',
+        createdAt: new Date().toISOString(),
+        items: items.map((item, idx) => ({
+          id: `${orderRes.orderId}-${idx}`,
+          productId: item.productId,
+          productNameSnapshot: item.name,
+          productImageSnapshot: item.image,
+          selectedSize: item.size,
+          selectedColour: item.colour,
+          quantity: item.quantity,
+          unitPrice: item.price,
+          lineTotal: item.price * item.quantity,
+        })),
+      };
+
+      if (isBuyNowMode) {
+        clearBuyNowItem();
+      } else {
+        clearCart();
       }
 
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded || !window.Razorpay || !orderRes.razorpayKeyId || !orderRes.razorpayOrderId) {
-        throw new Error('Could not open the payment window. Please try again.');
+      const whatsappUrl = buildWhatsAppOrderUrl(orderForWhatsApp);
+      if (whatsappUrl) {
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
       }
 
-      const rzp = new window.Razorpay({
-        key: orderRes.razorpayKeyId,
-        amount: orderRes.amountInPaise ?? Math.round(orderRes.totalAmount * 100),
-        currency: orderRes.currency ?? 'INR',
-        name: 'V2 BOUTIQUE',
-        description: `Order ${orderRes.orderNumber}`,
-        order_id: orderRes.razorpayOrderId,
-        prefill: {
-          name: selectedAddress.fullName,
-          email: user?.email ?? undefined,
-          contact: selectedAddress.mobileNumber,
-        },
-        theme: {
-          color: '#C5A46D',
-        },
-        handler: async (response) => {
-          try {
-            const verification = await verifyRazorpayPayment({
-              orderId: orderRes.orderId,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-            if (isBuyNowMode) {
-              clearBuyNowItem();
-            } else {
-              clearCart();
-            }
-            navigate(
-              `/order-confirmation/${verification.orderNumber ?? orderRes.orderNumber}`,
-              { replace: true }
-            );
-          } catch (verifyErr) {
-            setError(
-              verifyErr instanceof Error
-                ? verifyErr.message
-                : 'Payment verification failed. Please try again.'
-            );
-            setSubmitting(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setError('Payment was cancelled. You can try again whenever you are ready.');
-            setSubmitting(false);
-          },
-        },
+      navigate(`/order-confirmation/${orderRes.orderNumber}`, {
+        replace: true,
+        state: { order: orderForWhatsApp },
       });
-
-      rzp.open();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    } finally {
       setSubmitting(false);
     }
   };
@@ -298,19 +273,16 @@ export function CheckoutPage() {
           </h1>
         </div>
 
-        {/* 4-Step Indicator */}
+        {/* 3-Step Indicator */}
         <div className="v2-checkout-steps" aria-label="Checkout steps">
           <div className={`v2-checkout-step ${step === 1 ? 'v2-checkout-step--active' : 'v2-checkout-step--done'}`}>
             <span>1. Delivery Address</span>
           </div>
-          <div className={`v2-checkout-step ${step === 2 ? 'v2-checkout-step--active' : step > 2 ? 'v2-checkout-step--done' : ''}`}>
-            <span>2. Order Summary</span>
-          </div>
-          <div className={`v2-checkout-step ${step === 3 ? 'v2-checkout-step--active' : ''}`}>
-            <span>3. Payment Method</span>
+          <div className={`v2-checkout-step ${step === 2 ? 'v2-checkout-step--active' : ''}`}>
+            <span>2. Review &amp; Place Order</span>
           </div>
           <div className="v2-checkout-step">
-            <span>4. Order Placed</span>
+            <span>3. WhatsApp &amp; Confirmation</span>
           </div>
         </div>
 
@@ -531,9 +503,21 @@ export function CheckoutPage() {
                   ))}
                 </div>
 
+                <p className="type-body-sm text-secondary">
+                  Your order will be saved with <strong>Pending</strong> payment status, and WhatsApp will open with your complete order summary so you can press Send to confirm with V2 BOUTIQUE.
+                </p>
+
                 <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-                  <Button variant="primary" size="lg" onClick={() => setStep(3)}>
-                    Continue to Payment
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    leftIcon={<MessageCircle size={16} />}
+                    disabled={submitting}
+                    onClick={() => void handlePlaceOrder()}
+                  >
+                    {submitting
+                      ? 'Placing Order...'
+                      : `Place Order (${formatMoney(finalTotal)})`}
                   </Button>
                   {!isBuyNowMode && (
                     <Button variant="outline" size="lg" onClick={openCart}>
@@ -541,73 +525,6 @@ export function CheckoutPage() {
                     </Button>
                   )}
                 </div>
-              </>
-            )}
-
-            {step === 3 && (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-                  <h2 className="type-h2">3. Choose Payment Method</h2>
-                  <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
-                    Back to Summary
-                  </Button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                  <label
-                    className={`v2-payment-option ${paymentMethod === 'razorpay' ? 'v2-payment-option--active' : ''}`.trim()}
-                  >
-                    <input
-                      type="radio"
-                      name="payment-method"
-                      checked={paymentMethod === 'razorpay'}
-                      onChange={() => setPaymentMethod('razorpay')}
-                    />
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                        <CreditCard size={16} />
-                        <strong className="type-h4">Pay Online (UPI, Cards, Net Banking, Wallets)</strong>
-                      </div>
-                      <p className="type-body-sm text-secondary" style={{ marginTop: '4px' }}>
-                        Safe online payment powered by Razorpay.
-                      </p>
-                    </div>
-                  </label>
-
-                  <label
-                    className={`v2-payment-option ${paymentMethod === 'cod' ? 'v2-payment-option--active' : ''}`.trim()}
-                  >
-                    <input
-                      type="radio"
-                      name="payment-method"
-                      checked={paymentMethod === 'cod'}
-                      onChange={() => setPaymentMethod('cod')}
-                    />
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                        <Truck size={16} />
-                        <strong className="type-h4">Cash on Delivery</strong>
-                      </div>
-                      <p className="type-body-sm text-secondary" style={{ marginTop: '4px' }}>
-                        Pay in cash or UPI when your parcel arrives at your door.
-                      </p>
-                    </div>
-                  </label>
-                </div>
-
-                <Button
-                  variant="primary"
-                  size="lg"
-                  leftIcon={<Lock size={15} />}
-                  disabled={submitting}
-                  onClick={() => void handlePlaceOrder()}
-                >
-                  {submitting
-                    ? 'Processing...'
-                    : paymentMethod === 'razorpay'
-                      ? `Pay ${formatMoney(finalTotal)} Now`
-                      : `Place Order (${formatMoney(finalTotal)})`}
-                </Button>
               </>
             )}
           </div>

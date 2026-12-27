@@ -117,8 +117,10 @@ class OrderPlacementService
             'discount' => 0.0,
             'total_amount' => $totalAmount,
             'payment_method' => $paymentMethod,
-            'payment_status' => $paymentMethod === 'cod' ? 'cod_pending' : 'paid',
-            'order_status' => 'pending',
+            'payment_status' => $paymentMethod === 'whatsapp'
+                ? 'pending'
+                : ($paymentMethod === 'cod' ? 'cod_pending' : 'paid'),
+            'order_status' => 'new',
             'idempotency_key' => $idempotencyKey,
         ]);
 
@@ -151,7 +153,9 @@ class OrderPlacementService
             'order_id' => $order->id,
             'payment_provider' => $paymentMethod,
             'amount' => $totalAmount,
-            'status' => $paymentMethod === 'cod' ? 'cod_pending' : 'captured',
+            'status' => $paymentMethod === 'whatsapp'
+                ? 'created'
+                : ($paymentMethod === 'cod' ? 'cod_pending' : 'captured'),
             'created_at' => now(),
         ]);
 

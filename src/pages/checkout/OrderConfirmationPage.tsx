@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { Badge, Button, Container, Divider, OrderItemThumb, Section } from '@/components/ui';
 import { fetchOrderByNumber, type CustomerOrder } from '@/services/orderService';
+import { buildWhatsAppOrderUrl } from '@/utils/whatsappOrder';
 
 export function OrderConfirmationPage() {
   const { orderNumber } = useParams();
-  const [order, setOrder] = useState<CustomerOrder | null>(null);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const initialOrder =
+    (location.state as { order?: CustomerOrder } | null)?.order ?? null;
+
+  const [order, setOrder] = useState<CustomerOrder | null>(initialOrder);
+  const [loading, setLoading] = useState(!initialOrder);
 
   useEffect(() => {
     if (!orderNumber) {
@@ -15,7 +20,9 @@ export function OrderConfirmationPage() {
       return;
     }
     fetchOrderByNumber(orderNumber)
-      .then(setOrder)
+      .then((fetched) => {
+        if (fetched) setOrder(fetched);
+      })
       .finally(() => setLoading(false));
   }, [orderNumber]);
 
@@ -25,6 +32,8 @@ export function OrderConfirmationPage() {
       currency: 'USD',
       maximumFractionDigits: 0,
     }).format(amount);
+
+  const whatsappUrl = order ? buildWhatsAppOrderUrl(order) : null;
 
   return (
     <Section surface="primary" spacing="lg">
@@ -48,7 +57,7 @@ export function OrderConfirmationPage() {
           </div>
 
           <p className="type-body text-secondary">
-            Your order number is <strong>{orderNumber}</strong>.
+            Your order ID is <strong>{orderNumber}</strong>. Your order is saved and awaiting confirmation.
           </p>
 
           {loading ? (
@@ -57,11 +66,48 @@ export function OrderConfirmationPage() {
             order && (
               <>
                 <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                  <Badge variant="accent">Order: {order.orderStatus}</Badge>
+                  <Badge variant="accent">
+                    Order Status: {order.orderStatus === 'new' ? 'New' : order.orderStatus}
+                  </Badge>
                   <Badge variant="outline">
-                    Payment: {order.paymentStatus === 'cod_pending' ? 'Pay on Delivery' : order.paymentStatus}
+                    Payment Status:{' '}
+                    {order.paymentStatus === 'pending' || order.paymentStatus === 'cod_pending'
+                      ? 'Pending Payment'
+                      : order.paymentStatus}
                   </Badge>
                 </div>
+
+                {whatsappUrl ? (
+                  <div
+                    style={{
+                      padding: 'var(--space-4)',
+                      backgroundColor: 'var(--color-bg-secondary)',
+                      border: '1px solid var(--color-border-default)',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 'var(--space-3)',
+                    }}
+                  >
+                    <p className="type-body-sm text-secondary">
+                      Did WhatsApp not open? Tap below to send your order details directly to V2 BOUTIQUE.
+                    </p>
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button variant="primary" size="md" leftIcon={<MessageCircle size={16} />}>
+                        Send Order on WhatsApp
+                      </Button>
+                    </a>
+                  </div>
+                ) : (
+                  <p className="type-caption text-muted">
+                    Boutique WhatsApp notification number is not configured yet (set VITE_BOUTIQUE_WHATSAPP_NUMBER).
+                  </p>
+                )}
 
                 <Divider />
 
@@ -70,10 +116,10 @@ export function OrderConfirmationPage() {
                     Delivery Address
                   </h2>
                   <p className="type-body-sm text-secondary">
-                    {order.deliveryAddress.fullName} · {order.deliveryAddress.houseFlat},{' '}
-                    {order.deliveryAddress.street}, {order.deliveryAddress.area},{' '}
-                    {order.deliveryAddress.city}, {order.deliveryAddress.state} —{' '}
-                    {order.deliveryAddress.pinCode}
+                    {order.deliveryAddress.fullName} ({order.deliveryAddress.mobileNumber}) ·{' '}
+                    {order.deliveryAddress.houseFlat}, {order.deliveryAddress.street},{' '}
+                    {order.deliveryAddress.area}, {order.deliveryAddress.city},{' '}
+                    {order.deliveryAddress.state} — {order.deliveryAddress.pinCode}
                   </p>
                 </div>
 
@@ -97,7 +143,8 @@ export function OrderConfirmationPage() {
                       <div>
                         <p className="type-body-sm">{item.productNameSnapshot}</p>
                         <p className="type-caption text-muted">
-                          Size: {item.selectedSize} · Colour: {item.selectedColour} · Qty: {item.quantity}
+                          Size: {item.selectedSize} · Colour: {item.selectedColour} · Qty: {item.quantity} ·{' '}
+                          {formatMoney(item.unitPrice)} each
                         </p>
                       </div>
                       <span className="type-body-sm">{formatMoney(item.lineTotal)}</span>
@@ -107,11 +154,23 @@ export function OrderConfirmationPage() {
 
                 <Divider />
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <strong className="type-h4">Total Amount</strong>
-                  <strong className="type-h2" style={{ color: 'var(--color-secondary)' }}>
-                    {formatMoney(order.totalAmount)}
-                  </strong>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="type-body-sm text-secondary">Subtotal</span>
+                    <span className="type-body-sm">{formatMoney(order.subtotal)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="type-body-sm text-secondary">Delivery</span>
+                    <span className="type-body-sm">
+                      {order.deliveryCharge === 0 ? 'Free' : formatMoney(order.deliveryCharge)}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 'var(--space-2)' }}>
+                    <strong className="type-h4">Total Amount</strong>
+                    <strong className="type-h2" style={{ color: 'var(--color-secondary)' }}>
+                      {formatMoney(order.totalAmount)}
+                    </strong>
+                  </div>
                 </div>
               </>
             )

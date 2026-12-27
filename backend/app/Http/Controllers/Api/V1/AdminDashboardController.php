@@ -24,6 +24,7 @@ class AdminDashboardController extends Controller
         $totalSales = (float) $nonCancelledOrders->sum('total_amount');
 
         $statusKeys = [
+            'new',
             'pending',
             'confirmed',
             'accepted',

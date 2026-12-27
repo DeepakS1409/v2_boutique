@@ -120,7 +120,9 @@ export function OrdersSection() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
           {orders.map((order) => {
             const canCancel =
-              order.orderStatus === 'pending' || order.orderStatus === 'confirmed';
+              order.orderStatus === 'new' ||
+              order.orderStatus === 'pending' ||
+              order.orderStatus === 'confirmed';
             return (
               <article
                 key={order.id}

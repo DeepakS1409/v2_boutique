@@ -1,8 +1,9 @@
 import { apiRequest } from '@/lib/apiClient';
 
-export type PaymentMethod = 'razorpay' | 'cod';
+export type PaymentMethod = 'whatsapp' | 'cod' | 'razorpay';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'cod_pending';
 export type OrderStatus =
+  | 'new'
   | 'pending'
   | 'confirmed'
   | 'processing'
@@ -68,10 +69,9 @@ export interface CreateCheckoutOrderResponse {
   orderNumber: string;
   totalAmount: number;
   paymentMethod: PaymentMethod;
-  razorpayOrderId?: string;
-  razorpayKeyId?: string;
-  amountInPaise?: number;
-  currency?: string;
+  paymentStatus?: PaymentStatus;
+  orderStatus?: OrderStatus;
+  order?: CustomerOrder;
 }
 
 export async function createCheckoutOrder(
