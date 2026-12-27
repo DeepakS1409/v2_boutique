@@ -33,8 +33,8 @@ export async function registerWithMobile(input: MobileRegisterInput): Promise<{
   }>('/auth/register-mobile', {
     method: 'POST',
     body: {
-      fullName: input.fullName.trim(),
-      mobileNumber: mobile.normalized,
+      name: input.fullName.trim(),
+      mobile_number: mobile.normalized,
       password: input.password,
     },
   });
@@ -63,7 +63,7 @@ export async function loginWithMobile(
     {
       method: 'POST',
       body: {
-        mobileNumber: mobile.normalized,
+        mobile_number: mobile.normalized,
         password: input.password,
       },
     }

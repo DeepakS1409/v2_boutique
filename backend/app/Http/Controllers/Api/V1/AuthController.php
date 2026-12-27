@@ -89,7 +89,15 @@ class AuthController extends Controller
 
     public function loginMobile(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
+        $rawMobile = $request->input('mobile_number')
+            ?? $request->input('mobileNumber')
+            ?? $request->input('mobile')
+            ?? $request->input('phone');
+
+        $validator = Validator::make([
+            'mobile_number' => is_string($rawMobile) ? trim($rawMobile) : $rawMobile,
+            'password' => $request->input('password'),
+        ], [
             'mobile_number' => ['required', 'string', 'max:20'],
             'password' => ['required', 'string'],
         ]);
@@ -102,7 +110,7 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $mobile = IdentifierNormalizer::normalizeMobile((string) $request->input('mobile_number'));
+        $mobile = IdentifierNormalizer::normalizeMobile((string) $rawMobile);
         if (! $mobile || ! preg_match('/^\+91[6-9]\d{9}$/', $mobile)) {
             return response()->json([
                 'success' => false,
