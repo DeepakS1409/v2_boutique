@@ -18,20 +18,17 @@ class ProductController extends Controller
     private function activeProductQuery(): Builder
     {
         $activeCategoryIds = Category::query()
-            ->where('status', '!=', 'inactive')
-            ->where('is_active', '!=', false)
-            ->pluck('_id')
-            ->map(fn ($id) => (string) $id)
+            ->where('status', 'active')
+            ->where('is_active', true)
+            ->get(['_id'])
+            ->map(fn (Category $category) => (string) $category->id)
             ->all();
 
         return Product::query()
             ->with(['category', 'images', 'variants'])
             ->where('status', 'active')
             ->where('stock_quantity', '>', 0)
-            ->when(
-                count($activeCategoryIds) > 0,
-                fn (Builder $q) => $q->whereIn('category_id', $activeCategoryIds)
-            );
+            ->whereIn('category_id', $activeCategoryIds);
     }
 
     private function applyFilters(Builder $query, array $validated): void
@@ -47,8 +44,8 @@ class ProductController extends Controller
                     ->where(function ($q) use ($category) {
                         $q->where('slug', $category)->orWhere('name', $category);
                     })
-                    ->pluck('_id')
-                    ->map(fn ($id) => (string) $id)
+                    ->get(['_id'])
+                    ->map(fn (Category $cat) => (string) $cat->id)
                     ->all();
 
                 $query->whereIn('category_id', $matchingCategoryIds);
