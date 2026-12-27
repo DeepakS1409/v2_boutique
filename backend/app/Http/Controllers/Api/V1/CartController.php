@@ -14,10 +14,13 @@ class CartController extends Controller
     private function serializeCartItem(CartItem $item): array
     {
         $product = $item->product;
+        $firstImage = $product?->images?->sortBy('image_position')->first()?->image_url ?? '';
         return [
             'productId' => (string) $item->product_id,
             'slug' => $product?->slug ?? '',
             'name' => $product?->name ?? 'Product',
+            'price' => $product ? (float) $product->selling_price : null,
+            'image' => $firstImage,
             'size' => $item->size,
             'colour' => $item->colour,
             'quantity' => (int) $item->quantity,
@@ -27,7 +30,7 @@ class CartController extends Controller
     public function index(Request $request): JsonResponse
     {
         $items = CartItem::query()
-            ->with('product')
+            ->with('product.images')
             ->where('user_id', $request->user()->id)
             ->get();
 

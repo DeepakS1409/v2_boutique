@@ -95,6 +95,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             productId: string;
             slug: string;
             name: string;
+            price?: number | null;
+            image?: string;
             size: string;
             colour: string;
             quantity: number;
@@ -112,8 +114,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             productId: row.productId,
             slug: row.slug,
             name: row.name,
-            price: matched?.price ?? 0,
-            image: matched?.images[0] ?? '',
+            price: row.price ?? matched?.price ?? 0,
+            image: row.image || matched?.images[0] || '',
             size: row.size,
             colour: row.colour,
             quantity: row.quantity,

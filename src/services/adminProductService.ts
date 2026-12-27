@@ -1,0 +1,77 @@
+import { apiRequest, getAuthToken, isApiConfigured } from '@/lib/apiClient';
+import type {
+  AdminCategoryRecord,
+  AdminProductRecord,
+  AdminSizeStockEntry,
+} from '@/data/adminSampleData';
+
+export interface AdminProductPayload {
+  name: string;
+  category: string;
+  description: string;
+  sellingPrice: number;
+  originalPrice?: number | null;
+  primaryColour: string;
+  primaryColourHex?: string;
+  stock: number;
+  sizeStocks: AdminSizeStockEntry[];
+  status: 'active' | 'draft';
+  images: [string, string];
+}
+
+export function canUseAdminProductApi(): boolean {
+  return Boolean(isApiConfigured && getAuthToken());
+}
+
+export async function fetchAdminProducts(): Promise<AdminProductRecord[]> {
+  return apiRequest<AdminProductRecord[]>('/admin/products', {
+    method: 'GET',
+    auth: true,
+  });
+}
+
+export async function fetchAdminCategories(): Promise<AdminCategoryRecord[]> {
+  return apiRequest<AdminCategoryRecord[]>('/admin/categories', {
+    method: 'GET',
+    auth: true,
+  });
+}
+
+export async function createAdminProduct(
+  payload: AdminProductPayload
+): Promise<AdminProductRecord> {
+  return apiRequest<AdminProductRecord>('/admin/products', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminProduct(
+  id: string,
+  payload: AdminProductPayload
+): Promise<AdminProductRecord> {
+  return apiRequest<AdminProductRecord>(`/admin/products/${id}`, {
+    method: 'PUT',
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminProductStock(
+  id: string,
+  payload: { stock?: number; sizeStocks?: AdminSizeStockEntry[] }
+): Promise<AdminProductRecord> {
+  return apiRequest<AdminProductRecord>(`/admin/products/${id}/stock`, {
+    method: 'PATCH',
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteAdminProduct(id: string): Promise<void> {
+  await apiRequest<null>(`/admin/products/${id}`, {
+    method: 'DELETE',
+    auth: true,
+  });
+}

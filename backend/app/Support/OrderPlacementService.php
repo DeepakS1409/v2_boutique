@@ -66,22 +66,35 @@ class OrderPlacementService
                 ];
             }
 
-            if ((int) $product->stock_quantity < $qty) {
+            $activeVariants = ProductVariant::query()
+                ->where('product_id', $product->id)
+                ->where('is_available', true)
+                ->get();
+
+            $hasVariants = $activeVariants->isNotEmpty();
+
+            $variant = null;
+            if ($hasVariants) {
+                $variant = $activeVariants->first(
+                    fn (ProductVariant $v) => $v->size === $size && strcasecmp((string) $v->colour_name, $colour) === 0
+                ) ?? $activeVariants->first(fn (ProductVariant $v) => $v->size === $size);
+
+                if (! $variant || (int) $variant->stock_quantity <= 0) {
+                    return [
+                        'error' => "Selected size \"{$size}\" for \"{$product->name}\" is out of stock.",
+                        'status' => 422,
+                    ];
+                }
+
+                if ((int) $variant->stock_quantity < $qty) {
+                    return [
+                        'error' => "Only {$variant->stock_quantity} left in size {$size} for \"{$product->name}\".",
+                        'status' => 422,
+                    ];
+                }
+            } elseif ((int) $product->stock_quantity < $qty) {
                 return [
                     'error' => "Only {$product->stock_quantity} left for \"{$product->name}\".",
-                    'status' => 422,
-                ];
-            }
-
-            $variant = ProductVariant::query()
-                ->where('product_id', $product->id)
-                ->where('size', $size)
-                ->where('colour_name', $colour)
-                ->first();
-
-            if ($variant && (! $variant->is_available || (int) $variant->stock_quantity < $qty)) {
-                return [
-                    'error' => "Selected size or colour for \"{$product->name}\" is out of stock.",
                     'status' => 422,
                 ];
             }
@@ -143,9 +156,19 @@ class OrderPlacementService
                 'created_at' => now(),
             ]);
 
-            $product->decrement('stock_quantity', $entry['quantity']);
             if ($variant) {
-                $variant->decrement('stock_quantity', $entry['quantity']);
+                $nextVariantStock = max(0, (int) $variant->stock_quantity - $entry['quantity']);
+                $variant->update(['stock_quantity' => $nextVariantStock]);
+
+                $totalActiveStock = (int) ProductVariant::query()
+                    ->where('product_id', $product->id)
+                    ->where('is_available', true)
+                    ->sum('stock_quantity');
+
+                $product->update(['stock_quantity' => max(0, $totalActiveStock)]);
+            } else {
+                $nextProductStock = max(0, (int) $product->stock_quantity - $entry['quantity']);
+                $product->update(['stock_quantity' => $nextProductStock]);
             }
         }
 

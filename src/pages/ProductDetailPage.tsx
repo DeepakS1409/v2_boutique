@@ -31,9 +31,23 @@ export function ProductDetailPage() {
   }, [products, product]);
 
   const firstAvailableColour =
+    product?.primaryColour ??
     product?.colours.find((c) => c.available)?.name ??
     product?.colours[0]?.name ??
     'Default';
+  const primaryColourHex =
+    product?.primaryColourHex ??
+    product?.colours.find((c) => c.available)?.hex ??
+    product?.colours[0]?.hex ??
+    '#D8CBB8';
+
+  const availableSizes = useMemo(
+    () =>
+      (product?.sizes ?? []).filter(
+        (s) => s.available && (s.stockQuantity === undefined || s.stockQuantity > 0)
+      ),
+    [product]
+  );
 
   const [activeImageIndex, setActiveImageIndex] = useState<0 | 1>(0);
   const [selectedSize, setSelectedSize] = useState<string>('');
@@ -79,7 +93,13 @@ export function ProductDetailPage() {
       maximumFractionDigits: 0,
     }).format(amount);
 
-  const activeSizeKey = selectedSize || (product.sizes.length === 0 ? 'One Size' : '');
+  const activeSizeKey = selectedSize || (availableSizes.length === 0 ? 'One Size' : '');
+  const selectedSizeObj = availableSizes.find((s) => s.label === selectedSize);
+  const maxAvailableForSelection =
+    selectedSizeObj?.stockQuantity !== undefined
+      ? selectedSizeObj.stockQuantity
+      : product.stockQuantity;
+
   const existingCartItem = cartItems.find(
     (entry) =>
       entry.productId === product.id &&
@@ -93,23 +113,21 @@ export function ProductDetailPage() {
       setErrorMessage('This item is currently unavailable.');
       return;
     }
-    if (product.sizes.length > 0 && !selectedSize) {
+    if (availableSizes.length > 0 && !selectedSize) {
       setAddedNotice(false);
       setErrorMessage('Please select a size.');
       return;
     }
-    const chosenSizeObj = product.sizes.find((s) => s.label === selectedSize);
-    if (chosenSizeObj && !chosenSizeObj.available) {
+    if (selectedSize && !selectedSizeObj) {
       setErrorMessage('Selected size is currently unavailable.');
       return;
     }
-    const chosenColourObj = product.colours.find((c) => c.name === selectedColour);
-    if (chosenColourObj && !chosenColourObj.available) {
-      setErrorMessage('Selected colour is currently unavailable.');
-      return;
-    }
-    if (quantity > product.stockQuantity) {
-      setErrorMessage(`Only ${product.stockQuantity} available in stock.`);
+    if (quantity > maxAvailableForSelection) {
+      setErrorMessage(
+        selectedSize
+          ? `Only ${maxAvailableForSelection} left in size ${selectedSize}.`
+          : `Only ${maxAvailableForSelection} available in stock.`
+      );
       return;
     }
 
@@ -223,81 +241,62 @@ export function ProductDetailPage() {
 
             <Divider />
 
-            {/* Size Selection */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="type-overline text-secondary">
-                1. Select Size {selectedSize ? `· ${selectedSize}` : ''}
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-                {product.sizes.map((size) => {
-                  const active = size.label === selectedSize;
-                  return (
-                    <button
-                      key={size.label}
-                      type="button"
-                      disabled={!size.available}
-                      aria-pressed={active}
-                      onClick={() => {
-                        setSelectedSize(size.label);
-                        setErrorMessage('');
-                        setAddedNotice(false);
-                      }}
-                      className={`v2-pdp-option-btn type-body-sm ${active ? 'v2-pdp-option-btn--active' : ''}`.trim()}
-                    >
-                      {size.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Colour Selection */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="type-overline text-secondary">
-                2. Select Colour · {selectedColour}
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-                {product.colours.map((colour) => {
-                  const active = colour.name === selectedColour;
-                  return (
-                    <button
-                      key={colour.name}
-                      type="button"
-                      disabled={!colour.available}
-                      aria-pressed={active}
-                      onClick={() => {
-                        setSelectedColour(colour.name);
-                        setAddedNotice(false);
-                      }}
-                      className="v2-pdp-option-btn type-body-sm"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 'var(--space-2)',
-                        borderColor: active ? 'var(--color-primary)' : undefined,
-                        backgroundColor: active ? 'var(--color-bg-hover)' : undefined,
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          width: '1rem',
-                          height: '1rem',
-                          borderRadius: '50%',
-                          backgroundColor: colour.hex,
-                          border: '1px solid var(--color-border-default)',
+            {/* Size Selection (only available sizes shown) */}
+            {availableSizes.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                <span className="type-overline text-secondary">
+                  1. Select Size {selectedSize ? `· ${selectedSize}` : ''}
+                </span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                  {availableSizes.map((size) => {
+                    const active = size.label === selectedSize;
+                    return (
+                      <button
+                        key={size.label}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setSelectedSize(size.label);
+                          const cap = size.stockQuantity ?? product.stockQuantity;
+                          setQuantity((q) => Math.max(1, Math.min(q, Math.min(10, cap))));
+                          setErrorMessage('');
+                          setAddedNotice(false);
                         }}
-                      />
-                      <span>{colour.name}</span>
-                    </button>
-                  );
-                })}
+                        className={`v2-pdp-option-btn type-body-sm ${active ? 'v2-pdp-option-btn--active' : ''}`.trim()}
+                      >
+                        {size.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Single Product Colour */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <span className="type-overline text-secondary">
+                {availableSizes.length > 0 ? '2. Colour' : '1. Colour'} · {selectedColour}
+              </span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: '1rem',
+                    height: '1rem',
+                    borderRadius: '50%',
+                    backgroundColor: primaryColourHex,
+                    border: '1px solid var(--color-border-default)',
+                  }}
+                />
+                <span className="type-body-sm">{selectedColour}</span>
               </div>
             </div>
 
             {/* Quantity */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <span className="type-overline text-secondary">3. Quantity</span>
+              <span className="type-overline text-secondary">
+                {availableSizes.length > 0 ? '3. Quantity' : '2. Quantity'}
+              </span>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <button
                   type="button"
@@ -318,7 +317,11 @@ export function ProductDetailPage() {
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => setQuantity((q) => Math.min(Math.min(10, product.stockQuantity), q + 1))}
+                  onClick={() =>
+                    setQuantity((q) =>
+                      Math.min(Math.min(10, Math.max(1, maxAvailableForSelection)), q + 1)
+                    )
+                  }
                   className="v2-pdp-option-btn"
                   style={{ display: 'grid', placeItems: 'center', paddingInline: 0 }}
                 >

@@ -19,6 +19,8 @@ class Product extends Model
         'selling_price',
         'original_price',
         'stock_quantity',
+        'primary_colour',
+        'primary_colour_hex',
         'status',
         'is_featured',
         'material',

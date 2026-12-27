@@ -26,10 +26,24 @@ class ProductResource extends JsonResource
         $colourMap = [];
 
         foreach ($variants as $variant) {
-            $available = $variant->is_available && $variant->stock_quantity > 0;
-            $sizeMap[$variant->size] = ($sizeMap[$variant->size] ?? false) || $available;
+            $qty = max(0, (int) $variant->stock_quantity);
+            $available = (bool) $variant->is_available && $qty > 0;
+            $sizeLabel = (string) $variant->size;
 
-            if (!isset($colourMap[$variant->colour_name])) {
+            if (! isset($sizeMap[$sizeLabel])) {
+                $sizeMap[$sizeLabel] = [
+                    'label' => $sizeLabel,
+                    'available' => $available,
+                    'stock_quantity' => $variant->is_available ? $qty : 0,
+                ];
+            } else {
+                $sizeMap[$sizeLabel]['available'] = $sizeMap[$sizeLabel]['available'] || $available;
+                if ($variant->is_available) {
+                    $sizeMap[$sizeLabel]['stock_quantity'] += $qty;
+                }
+            }
+
+            if (! isset($colourMap[$variant->colour_name])) {
                 $colourMap[$variant->colour_name] = [
                     'name' => $variant->colour_name,
                     'hex' => $variant->colour_hex,
@@ -41,12 +55,25 @@ class ProductResource extends JsonResource
             }
         }
 
-        $sizes = collect($sizeMap)->map(fn (bool $available, string $label) => [
-            'label' => $label,
-            'available' => $available,
-        ])->values();
+        if ($this->primary_colour && ! isset($colourMap[$this->primary_colour])) {
+            $colourMap[$this->primary_colour] = [
+                'name' => $this->primary_colour,
+                'hex' => $this->primary_colour_hex ?: '#D8CBB8',
+                'available' => (int) $this->stock_quantity > 0,
+            ];
+        }
 
+        $sizes = collect($sizeMap)->values();
         $colours = collect($colourMap)->values();
+
+        $primaryColour = $this->primary_colour
+            ?? $colours->firstWhere('available', true)['name']
+            ?? $colours->first()['name']
+            ?? null;
+        $primaryColourHex = $this->primary_colour_hex
+            ?? $colours->firstWhere('available', true)['hex']
+            ?? $colours->first()['hex']
+            ?? '#D8CBB8';
 
         $inStock = $this->stock_quantity > 0;
         $stockLabel = ! $inStock
@@ -83,6 +110,8 @@ class ProductResource extends JsonResource
             ])->values(),
             'primary_image' => $photo1,
             'secondary_image' => $photo2,
+            'primary_colour' => $primaryColour,
+            'primary_colour_hex' => $primaryColourHex,
             'sizes' => $sizes,
             'colours' => $colours,
             'variants' => $variants->map(fn ($v) => [

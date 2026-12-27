@@ -1,12 +1,22 @@
 export interface ProductSizeOption {
   label: string;
   available: boolean;
+  stockQuantity?: number;
 }
 
 export interface ProductColourOption {
   name: string;
   hex: string;
   available: boolean;
+}
+
+export interface ProductVariantOption {
+  id?: string;
+  size: string;
+  colourName: string;
+  colourHex: string;
+  stockQuantity: number;
+  isAvailable: boolean;
 }
 
 export interface ProductItem {
@@ -30,6 +40,9 @@ export interface ProductItem {
   stockLabel: string;
   sizes: ProductSizeOption[];
   colours: ProductColourOption[];
+  primaryColour?: string;
+  primaryColourHex?: string;
+  variants?: ProductVariantOption[];
   tags?: string[];
   createdAt: string;
   featured?: boolean;

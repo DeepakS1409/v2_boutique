@@ -10,6 +10,10 @@ import type { ProductItem } from '@/types/product';
 let cachedProducts: ProductItem[] | null = null;
 let cachedSource: DataSource = 'local';
 
+export function invalidateProductsCache(): void {
+  cachedProducts = null;
+}
+
 export function useProducts() {
   const [products, setProducts] = useState<ProductItem[]>(
     () => cachedProducts ?? ALL_PRODUCTS.filter(isProductAvailableForCustomer)

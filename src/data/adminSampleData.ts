@@ -6,6 +6,12 @@ export interface AdminCategoryRecord {
   status: 'active' | 'archived';
 }
 
+export interface AdminSizeStockEntry {
+  size: string;
+  stock: number;
+  available?: boolean;
+}
+
 export interface AdminProductRecord {
   id: string;
   name: string;
@@ -13,9 +19,13 @@ export interface AdminProductRecord {
   category: string;
   description: string;
   sellingPrice: number;
-  originalPrice?: number;
+  originalPrice?: number | null;
   stock: number;
+  primaryColour: string;
+  primaryColourHex?: string;
   sizes: string[];
+  sizeStocks: AdminSizeStockEntry[];
+  preservedSizes?: Array<{ size: string; stock: number }>;
   colours: string[];
   status: 'active' | 'draft';
   images: [string, string];

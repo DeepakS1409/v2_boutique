@@ -3,7 +3,6 @@ import { apiRequest, isApiConfigured } from '@/lib/apiClient';
 import type {
   ProductColourOption,
   ProductItem,
-  ProductSizeOption,
 } from '@/types/product';
 import {
   DEFAULT_CATALOGUE_FILTERS,
@@ -57,12 +56,16 @@ interface ApiProductResource {
   tags?: string[];
   primary_image?: string | null;
   secondary_image?: string | null;
+  primary_colour?: string | null;
+  primary_colour_hex?: string | null;
   images?: Array<string | { position?: number; url?: string }>;
-  sizes?: ProductSizeOption[];
+  sizes?: Array<{ label: string; available: boolean; stock_quantity?: number }>;
   colours?: ProductColourOption[];
   variants?: Array<{
+    id?: string;
     size: string;
     colour_name: string;
+    colour_hex?: string;
     stock_quantity: number;
     is_available: boolean;
   }>;
@@ -130,8 +133,23 @@ function mapApiProduct(row: ApiProductResource): ProductItem {
         : stockQty <= 5
           ? `Only ${stockQty} left`
           : 'In stock'),
-    sizes: row.sizes ?? [],
+    sizes: (row.sizes ?? []).map((s) => ({
+      label: s.label,
+      available: Boolean(s.available),
+      stockQuantity:
+        s.stock_quantity !== undefined ? Number(s.stock_quantity) : undefined,
+    })),
     colours: row.colours ?? [],
+    primaryColour: row.primary_colour ?? row.colours?.[0]?.name ?? undefined,
+    primaryColourHex: row.primary_colour_hex ?? row.colours?.[0]?.hex ?? undefined,
+    variants: (row.variants ?? []).map((v) => ({
+      id: v.id,
+      size: v.size,
+      colourName: v.colour_name,
+      colourHex: v.colour_hex ?? '#D8CBB8',
+      stockQuantity: Number(v.stock_quantity ?? 0),
+      isAvailable: Boolean(v.is_available),
+    })),
     tags: row.tags ?? [],
     createdAt: row.created_at ?? new Date().toISOString(),
     featured: Boolean(row.is_featured),

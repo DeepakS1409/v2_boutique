@@ -46,7 +46,14 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
       maximumFractionDigits: 0,
     }).format(amount);
 
+  const availableSizes = product
+    ? product.sizes.filter(
+        (s) => s.available && (s.stockQuantity === undefined || s.stockQuantity > 0)
+      )
+    : [];
+
   const defaultColour =
+    product.primaryColour ??
     product.colours.find((c) => c.available)?.name ??
     product.colours[0]?.name ??
     'Default';
@@ -58,7 +65,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
   );
 
   const handleAdd = () => {
-    if (product.sizes.length > 0 && !selectedSize) {
+    if (availableSizes.length > 0 && !selectedSize) {
       setSizeError('Please select a size.');
       return;
     }
@@ -139,17 +146,16 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
 
           <p className="type-body-sm text-secondary">{product.description}</p>
 
-          {product.sizes.length > 0 && (
+          {availableSizes.length > 0 && (
             <div>
               <span className="type-overline text-secondary" style={{ display: 'block', marginBottom: 'var(--space-2)' }}>
                 Select Size
               </span>
               <div className="v2-qv-sizes">
-                {product.sizes.map((size) => (
+                {availableSizes.map((size) => (
                   <button
                     key={size.label}
                     type="button"
-                    disabled={!size.available}
                     className={`v2-qv-size ${selectedSize === size.label ? 'v2-qv-size--active' : ''}`}
                     onClick={() => {
                       setSelectedSize(size.label);
