@@ -10,6 +10,7 @@ use App\Support\IdentifierNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 class AdminAuthController extends Controller
 {
@@ -75,6 +76,80 @@ class AdminAuthController extends Controller
         return response()->json([
             'success' => true,
             'data' => new UserResource($request->user()),
+        ]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || $user->role !== 'super_admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Super Admin authorization required.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'email' => ['required', 'email', 'max:255'],
+            'mobile_number' => ['required', 'string', 'max:20'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $normalizedEmail = IdentifierNormalizer::normalizeEmail((string) $request->input('email'));
+        $rawMobile = (string) $request->input('mobile_number');
+        $cleanedMobile = preg_replace('/[\s\-()]/', '', trim($rawMobile)) ?? '';
+
+        if (! preg_match('/^(?:\+?91|0)?[6-9]\d{9}$/', $cleanedMobile)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid 10-digit Indian mobile number.',
+            ], 422);
+        }
+
+        $normalizedMobile = IdentifierNormalizer::normalizeMobile($cleanedMobile);
+
+        $duplicateEmail = User::query()
+            ->where('email', $normalizedEmail)
+            ->where('_id', '!=', $user->id)
+            ->exists();
+
+        if ($duplicateEmail) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This email address is already registered to another account.',
+            ], 422);
+        }
+
+        $duplicateMobile = User::query()
+            ->where('mobile_number', $normalizedMobile)
+            ->where('_id', '!=', $user->id)
+            ->exists();
+
+        if ($duplicateMobile) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This mobile number is already registered to another account.',
+            ], 422);
+        }
+
+        $user->update([
+            'name' => trim((string) $request->input('name')),
+            'email' => $normalizedEmail,
+            'mobile_number' => $normalizedMobile,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Admin profile updated successfully.',
+            'data' => new UserResource($user->fresh()),
         ]);
     }
 }

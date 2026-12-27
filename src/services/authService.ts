@@ -11,6 +11,7 @@ export interface AuthUser {
   name?: string;
   fullName?: string;
   mobileNumber?: string | null;
+  mobile_number?: string | null;
   role?: 'customer' | 'staff' | 'admin' | 'super_admin';
   user_metadata?: {
     full_name?: string;

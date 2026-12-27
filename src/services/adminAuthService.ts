@@ -54,6 +54,34 @@ export async function loginAdmin(
   return result.user;
 }
 
+export async function updateAdminProfile(input: {
+  name: string;
+  email: string;
+  mobileNumber: string;
+}): Promise<AuthUser> {
+  const token = getAuthToken();
+  if (!isApiConfigured || !token) {
+    throw new Error('Admin session is not connected.');
+  }
+
+  const updatedUser = await apiRequest<AuthUser>('/admin/profile', {
+    method: 'PUT',
+    auth: true,
+    body: {
+      name: input.name.trim(),
+      email: input.email.trim(),
+      mobile_number: input.mobileNumber.trim(),
+    },
+  });
+
+  if (!updatedUser || updatedUser.role !== 'super_admin') {
+    throw new Error('Unable to verify updated admin profile.');
+  }
+
+  emitAuthChange({ token, user: updatedUser });
+  return updatedUser;
+}
+
 export async function logoutAdmin(): Promise<void> {
   try {
     if (isApiConfigured && getAuthToken()) {

@@ -12,6 +12,7 @@ import {
   fetchAdminMe,
   loginAdmin as loginAdminService,
   logoutAdmin as logoutAdminService,
+  updateAdminProfile as updateAdminProfileService,
 } from '@/services/adminAuthService';
 import type { AuthUser } from '@/services/authService';
 
@@ -23,6 +24,11 @@ interface AdminAuthContextValue {
   loginAdmin: (email: string, password: string) => Promise<void>;
   logoutAdmin: () => Promise<void>;
   refreshAdminStatus: () => Promise<boolean>;
+  updateAdminProfile: (input: {
+    name: string;
+    email: string;
+    mobileNumber: string;
+  }) => Promise<AuthUser>;
 }
 
 const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
@@ -30,11 +36,13 @@ const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading, isConfigured } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [verifiedAdminUser, setVerifiedAdminUser] = useState<AuthUser | null>(null);
   const [checkingAdmin, setCheckingAdmin] = useState(false);
 
   const refreshAdminStatus = useCallback(async (): Promise<boolean> => {
     if (!user || !isConfigured) {
       setIsAdmin(false);
+      setVerifiedAdminUser(null);
       return false;
     }
 
@@ -43,6 +51,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       const admin = await fetchAdminMe();
       const verified = Boolean(admin && admin.role === 'super_admin');
       setIsAdmin(verified);
+      setVerifiedAdminUser(verified ? admin : null);
       return verified;
     } finally {
       setCheckingAdmin(false);
@@ -53,6 +62,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     if (authLoading) return;
     if (!user || !isConfigured) {
       setIsAdmin(false);
+      setVerifiedAdminUser(null);
       setCheckingAdmin(false);
       return;
     }
@@ -61,10 +71,15 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     setCheckingAdmin(true);
     fetchAdminMe()
       .then((admin) => {
-        if (active) setIsAdmin(Boolean(admin && admin.role === 'super_admin'));
+        if (!active) return;
+        const verified = Boolean(admin && admin.role === 'super_admin');
+        setIsAdmin(verified);
+        setVerifiedAdminUser(verified ? admin : null);
       })
       .catch(() => {
-        if (active) setIsAdmin(false);
+        if (!active) return;
+        setIsAdmin(false);
+        setVerifiedAdminUser(null);
       })
       .finally(() => {
         if (active) setCheckingAdmin(false);
@@ -76,27 +91,41 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [user, authLoading, isConfigured]);
 
   const loginAdmin = useCallback(async (email: string, password: string) => {
-    await loginAdminService(email, password);
+    const loggedIn = await loginAdminService(email, password);
+    setVerifiedAdminUser(loggedIn);
     setIsAdmin(true);
   }, []);
 
   const logoutAdmin = useCallback(async () => {
     await logoutAdminService();
+    setVerifiedAdminUser(null);
     setIsAdmin(false);
   }, []);
 
+  const updateAdminProfile = useCallback(
+    async (input: { name: string; email: string; mobileNumber: string }) => {
+      const updated = await updateAdminProfileService(input);
+      setVerifiedAdminUser(updated);
+      setIsAdmin(true);
+      return updated;
+    },
+    []
+  );
+
   const value = useMemo<AdminAuthContextValue>(
     () => ({
-      adminUser: isAdmin ? user : null,
+      adminUser: isAdmin ? (verifiedAdminUser ?? user) : null,
       isAdmin,
       loading: authLoading || checkingAdmin,
       isConfigured,
       loginAdmin,
       logoutAdmin,
       refreshAdminStatus,
+      updateAdminProfile,
     }),
     [
       isAdmin,
+      verifiedAdminUser,
       user,
       authLoading,
       checkingAdmin,
@@ -104,6 +133,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       loginAdmin,
       logoutAdmin,
       refreshAdminStatus,
+      updateAdminProfile,
     ]
   );
 

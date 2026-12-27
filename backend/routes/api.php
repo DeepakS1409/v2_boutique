@@ -54,6 +54,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware(['auth:sanctum', 'super_admin'])->group(function () {
             Route::post('/logout', [AdminAuthController::class, 'logout']);
             Route::get('/me', [AdminAuthController::class, 'me']);
+            Route::put('/profile', [AdminAuthController::class, 'updateProfile']);
             Route::get('/dashboard', [AdminDashboardController::class, 'summary']);
             Route::get('/products', [AdminProductController::class, 'index']);
             Route::post('/products', [AdminProductController::class, 'store']);
