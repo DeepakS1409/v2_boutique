@@ -17,7 +17,13 @@ export function AdminSettingsPage() {
   const [profileSuccess, setProfileSuccess] = useState('');
 
   const [form, setForm] = useState(settings);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
 
   useEffect(() => {
     if (!adminUser) return;
@@ -74,10 +80,36 @@ export function AdminSettingsPage() {
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    updateSettings(form);
-    setSaved(true);
+    setSettingsError('');
+    setSaved(false);
+
+    if (form.boutiqueName.trim().length < 2) {
+      setSettingsError('Please enter a Store Display Name (at least 2 characters).');
+      return;
+    }
+
+    if (
+      form.contactEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())
+    ) {
+      setSettingsError('Please enter a valid Store Contact Email.');
+      return;
+    }
+
+    setSettingsSaving(true);
+    try {
+      const updated = await updateSettings(form);
+      setForm(updated);
+      setSaved(true);
+    } catch (err) {
+      setSettingsError(
+        err instanceof Error ? err.message : 'Could not save store settings.'
+      );
+    } finally {
+      setSettingsSaving(false);
+    }
   };
 
   return (
@@ -150,43 +182,56 @@ export function AdminSettingsPage() {
       {/* Store Settings */}
       <form onSubmit={handleSubmit} className="v2-admin-card" style={{ maxWidth: '46rem' }} noValidate>
         <div>
-          <h2 className="type-h3">Store Settings (Local Preview)</h2>
+          <h2 className="type-h3">Store Settings</h2>
           <p className="type-body-sm text-secondary">
-            Adjust boutique details and low-stock alert threshold.
+            Manage the public storefront name, description, and footer contact details.
           </p>
         </div>
 
+        {settingsError && (
+          <div className="v2-admin-alert v2-admin-alert--error" role="alert">
+            {settingsError}
+          </div>
+        )}
+
         {saved && (
           <div className="v2-admin-alert v2-admin-alert--success" role="status">
-            Settings saved for this preview session.
+            Store settings saved to MongoDB and updated on the storefront.
           </div>
         )}
 
         <div className="v2-admin-form-grid">
           <Input
-            label="Boutique Name"
+            label="Store Display Name"
             value={form.boutiqueName}
             onChange={(e) => {
               setForm({ ...form, boutiqueName: e.target.value });
               setSaved(false);
+              setSettingsError('');
             }}
+            placeholder="V2 BOUTIQUE"
           />
           <Input
-            label="Contact Email"
+            label="Store Contact Email"
             type="email"
             value={form.contactEmail}
             onChange={(e) => {
               setForm({ ...form, contactEmail: e.target.value });
               setSaved(false);
+              setSettingsError('');
             }}
+            placeholder="care@v2boutique.com"
           />
           <Input
-            label="Contact Phone"
+            label="Store Contact Phone Number"
+            type="tel"
             value={form.contactPhone}
             onChange={(e) => {
               setForm({ ...form, contactPhone: e.target.value });
               setSaved(false);
+              setSettingsError('');
             }}
+            placeholder="+91 98765 43210"
           />
           <Input
             label="Low-Stock Threshold (Units)"
@@ -201,6 +246,25 @@ export function AdminSettingsPage() {
               });
               setSaved(false);
             }}
+          />
+        </div>
+
+        <div className="v2-field">
+          <label htmlFor="store-description" className="v2-field__label">
+            Store Description
+          </label>
+          <textarea
+            id="store-description"
+            rows={3}
+            value={form.storeDescription}
+            onChange={(e) => {
+              setForm({ ...form, storeDescription: e.target.value });
+              setSaved(false);
+              setSettingsError('');
+            }}
+            placeholder="Timeless luxury clothing made with soft natural fabrics and careful tailoring."
+            className="v2-field__input"
+            style={{ height: 'auto', paddingBlock: 'var(--space-3)' }}
           />
         </div>
 
@@ -231,8 +295,8 @@ export function AdminSettingsPage() {
         </div>
 
         <div>
-          <Button type="submit" variant="primary" size="md">
-            Save Settings
+          <Button type="submit" variant="primary" size="md" disabled={settingsSaving}>
+            {settingsSaving ? 'Saving Settings...' : 'Save Store Settings'}
           </Button>
         </div>
       </form>

@@ -32,6 +32,11 @@ import {
   type AdminProductPayload,
 } from '@/services/adminProductService';
 
+import {
+  fetchStoreSettings,
+  saveStoreSettings,
+} from '@/services/storeSettingsService';
+
 interface AdminContextValue {
   products: AdminProductRecord[];
   productsLoading: boolean;
@@ -51,7 +56,7 @@ interface AdminContextValue {
   updateCategory: (id: string, cat: Omit<AdminCategoryRecord, 'id' | 'slug'>) => void;
   deleteCategory: (id: string) => void;
   updateOrderStatus: (id: string, status: AdminOrderRecord['orderStatus']) => void;
-  updateSettings: (next: AdminSettingsState) => void;
+  updateSettings: (next: AdminSettingsState) => Promise<AdminSettingsState>;
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
@@ -138,6 +143,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshProducts();
+    fetchStoreSettings(true)
+      .then((loaded) => setSettings(loaded))
+      .catch(() => {});
   }, [refreshProducts]);
 
   const addProduct = useCallback(async (input: AdminProductPayload): Promise<AdminProductRecord> => {
@@ -284,9 +292,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const updateSettings = (next: AdminSettingsState) => {
-    setSettings(next);
-  };
+  const updateSettings = useCallback(
+    async (next: AdminSettingsState): Promise<AdminSettingsState> => {
+      const saved = await saveStoreSettings(next);
+      setSettings(saved);
+      return saved;
+    },
+    []
+  );
 
   const value = useMemo(
     () => ({

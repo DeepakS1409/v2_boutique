@@ -1,12 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import { Container } from '@/components/ui';
+import {
+  DEFAULT_STORE_SETTINGS,
+  fetchStoreSettings,
+  getCachedStoreSettings,
+  onStoreSettingsChange,
+  type StoreSettings,
+} from '@/services/storeSettingsService';
 import './Footer.css';
 
 export function Footer() {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(
+    getCachedStoreSettings
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetchStoreSettings(true).then((settings) => {
+      if (active) setStoreSettings(settings);
+    });
+    const unsubscribe = onStoreSettingsChange((next) => {
+      if (active) setStoreSettings(next);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const displayName =
+    storeSettings.boutiqueName?.trim() || DEFAULT_STORE_SETTINGS.boutiqueName;
+  const displayDesc =
+    storeSettings.storeDescription?.trim() ||
+    DEFAULT_STORE_SETTINGS.storeDescription;
+  const contactEmail = storeSettings.contactEmail?.trim() || '';
+  const contactPhone = storeSettings.contactPhone?.trim() || '';
+  const telHref = contactPhone ? `tel:${contactPhone.replace(/[^\d+]/g, '')}` : '';
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,10 +53,8 @@ export function Footer() {
       <Container>
         <div className="v2-footer__grid">
           <div className="v2-footer__brand">
-            <span className="v2-footer__wordmark">V2 BOUTIQUE</span>
-            <p className="v2-footer__desc">
-              Timeless luxury clothing made with soft natural fabrics and careful tailoring.
-            </p>
+            <span className="v2-footer__wordmark">{displayName}</span>
+            <p className="v2-footer__desc">{displayDesc}</p>
             <form
               className="v2-footer__newsletter"
               onSubmit={handleSubscribe}
@@ -83,12 +114,24 @@ export function Footer() {
           <div>
             <h2 className="v2-footer__heading">Client Care</h2>
             <ul className="v2-footer__list">
-              <li>
-                <span className="v2-footer__link">care@v2boutique.com</span>
-              </li>
-              <li>
-                <span className="v2-footer__link">+39 02 0000 0000</span>
-              </li>
+              {contactEmail ? (
+                <li>
+                  <a href={`mailto:${contactEmail}`} className="v2-footer__link">
+                    {contactEmail}
+                  </a>
+                </li>
+              ) : (
+                <li>
+                  <span className="v2-footer__link">Email support available on request</span>
+                </li>
+              )}
+              {contactPhone ? (
+                <li>
+                  <a href={telHref} className="v2-footer__link">
+                    {contactPhone}
+                  </a>
+                </li>
+              ) : null}
               <li>
                 <Link to="/#story" className="v2-footer__link">
                   About V2 BOUTIQUE

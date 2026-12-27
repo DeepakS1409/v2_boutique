@@ -53,6 +53,7 @@ export interface AdminCustomerRecord {
 
 export interface AdminSettingsState {
   boutiqueName: string;
+  storeDescription: string;
   contactEmail: string;
   contactPhone: string;
   showFeaturedCollections: boolean;
@@ -126,8 +127,10 @@ export const SAMPLE_ADMIN_CUSTOMERS: AdminCustomerRecord[] = [
 
 export const DEFAULT_ADMIN_SETTINGS: AdminSettingsState = {
   boutiqueName: 'V2 BOUTIQUE',
-  contactEmail: 'care@v2boutique.com',
-  contactPhone: '+91 22 0000 0000',
+  storeDescription:
+    'Timeless luxury clothing made with soft natural fabrics and careful tailoring.',
+  contactEmail: '',
+  contactPhone: '',
   showFeaturedCollections: true,
   showDiscounts: true,
   lowStockThreshold: 5,

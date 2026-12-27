@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\StoreSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -23,6 +24,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Public Catalogue Endpoints (Phase M2)
+    Route::get('/store-settings', [StoreSettingsController::class, 'show']);
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/products/featured', [ProductController::class, 'featured']);
     Route::get('/products/search', [ProductController::class, 'search']);
@@ -55,6 +57,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/logout', [AdminAuthController::class, 'logout']);
             Route::get('/me', [AdminAuthController::class, 'me']);
             Route::put('/profile', [AdminAuthController::class, 'updateProfile']);
+            Route::put('/store-settings', [StoreSettingsController::class, 'update']);
             Route::get('/dashboard', [AdminDashboardController::class, 'summary']);
             Route::get('/products', [AdminProductController::class, 'index']);
             Route::post('/products', [AdminProductController::class, 'store']);
