@@ -35,8 +35,8 @@ Route::prefix('v1')->group(function () {
 
     // Customer Authentication (Phase M3 + Mobile Auth)
     Route::prefix('auth')->group(function () {
-        Route::post('/register', [AuthController::class, 'register']);
-        Route::post('/register-mobile', [AuthController::class, 'register']);
+        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
+        Route::post('/register-mobile', [AuthController::class, 'register'])->middleware('throttle:auth-register');
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
         Route::post('/login-mobile', [AuthController::class, 'loginMobile'])->middleware('throttle:auth-login');
         Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])

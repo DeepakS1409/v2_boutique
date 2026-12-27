@@ -187,6 +187,8 @@ export function ProductDetailPage() {
                   key={src}
                   src={src}
                   alt={`${product.name} — Photo ${idx + 1}`}
+                  decoding="async"
+                  fetchPriority={idx === activeImageIndex ? 'high' : 'low'}
                   className={`v2-pdp-main-img ${activeImageIndex === idx ? 'v2-pdp-main-img--active' : ''}`.trim()}
                 />
               ))}

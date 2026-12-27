@@ -60,7 +60,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || !isConfigured) {
+    if (!user || user.role !== 'super_admin' || !isConfigured) {
       setIsAdmin(false);
       setVerifiedAdminUser(null);
       setCheckingAdmin(false);

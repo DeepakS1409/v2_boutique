@@ -54,12 +54,14 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             src={product.images[0]}
             alt={product.name}
             loading="lazy"
+            decoding="async"
             className="v2-product-card__img v2-product-card__img--primary"
           />
           <img
             src={product.images[1]}
             alt=""
             loading="lazy"
+            decoding="async"
             aria-hidden="true"
             className="v2-product-card__img v2-product-card__img--secondary"
           />

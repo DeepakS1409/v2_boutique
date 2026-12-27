@@ -6,13 +6,30 @@ import { DevTestProtectedRoute } from '@/components/dev/DevTestProtectedRoute';
 import { MainLayout } from '@/components/layout';
 import { Container, Section } from '@/components/ui';
 import { RouteErrorBoundary } from '@/components/ui/RouteErrorBoundary';
-import { CollectionsPage } from '@/pages/CollectionsPage';
-import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { HomePage } from '@/pages/HomePage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { ProductDetailPage } from '@/pages/ProductDetailPage';
-import { WishlistPage } from '@/pages/WishlistPage';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
+
+const CollectionsPage = lazyWithRetry(() =>
+  import('@/pages/CollectionsPage').then((m) => ({
+    default: m.CollectionsPage,
+  }))
+);
+const ProductDetailPage = lazyWithRetry(() =>
+  import('@/pages/ProductDetailPage').then((m) => ({
+    default: m.ProductDetailPage,
+  }))
+);
+const WishlistPage = lazyWithRetry(() =>
+  import('@/pages/WishlistPage').then((m) => ({ default: m.WishlistPage }))
+);
+const DesignSystemPage = lazyWithRetry(() =>
+  import('@/pages/DesignSystemPage').then((m) => ({
+    default: m.DesignSystemPage,
+  }))
+);
+const NotFoundPage = lazyWithRetry(() =>
+  import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
 const LoginPage = lazyWithRetry(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
