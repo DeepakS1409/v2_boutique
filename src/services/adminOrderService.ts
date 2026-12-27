@@ -163,3 +163,17 @@ export async function updateAdminOrderStatus(
     body: { status: nextStatus },
   });
 }
+
+export async function markAdminOrderPaid(orderId: string): Promise<AdminOrderDto> {
+  if (!isApiConfigured || !getAuthToken()) {
+    throw new Error('Admin API session is not connected.');
+  }
+
+  return apiRequest<AdminOrderDto>(
+    `/admin/orders/${encodeURIComponent(orderId)}/payment-status`,
+    {
+      method: 'PATCH',
+      auth: true,
+    }
+  );
+}

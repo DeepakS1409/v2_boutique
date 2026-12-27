@@ -58,6 +58,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/orders/direct-options', [AdminOrderController::class, 'directOptions']);
             Route::post('/orders', [AdminOrderController::class, 'storeDirect']);
             Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
+            Route::patch('/orders/{id}/payment-status', [AdminOrderController::class, 'markPaid']);
         });
     });
 

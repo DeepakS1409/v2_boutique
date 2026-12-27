@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { CheckCircle2, MessageCircle } from 'lucide-react';
+import { Clock, MessageCircle } from 'lucide-react';
 import { Badge, Button, Container, Divider, OrderItemThumb, Section } from '@/components/ui';
 import { fetchOrderByNumber, type CustomerOrder } from '@/services/orderService';
 import { buildWhatsAppOrderUrl } from '@/utils/whatsappOrder';
@@ -49,15 +49,15 @@ export function OrderConfirmationPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-            <CheckCircle2 size={28} style={{ color: 'var(--color-success)' }} />
+            <Clock size={28} style={{ color: 'var(--color-secondary)' }} />
             <div>
-              <span className="type-overline text-accent">Order Placed</span>
-              <h1 className="type-display-lg">Thank you for your order</h1>
+              <span className="type-overline text-accent">Order Saved · Payment Pending</span>
+              <h1 className="type-display-lg">Complete Payment via WhatsApp</h1>
             </div>
           </div>
 
           <p className="type-body text-secondary">
-            Your order ID is <strong>{orderNumber}</strong>. Your order is saved and awaiting confirmation.
+            Your order ID is <strong>{orderNumber}</strong>. V2 BOUTIQUE will share our GPay UPI ID or QR code on WhatsApp. Your payment status remains <strong>Pending</strong> until our team verifies your transaction.
           </p>
 
           {loading ? (

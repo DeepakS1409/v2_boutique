@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\OrderPlacementService;
@@ -269,6 +270,47 @@ class AdminOrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Order status updated to '.ucfirst($requestedStatus).'.',
+            'data' => $this->serializeOrder($order->fresh(['items', 'user'])),
+        ]);
+    }
+
+    public function markPaid(string $id): JsonResponse
+    {
+        $order = Order::query()->with(['items', 'user'])->find($id);
+        if (! $order) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Order not found.',
+            ], 404);
+        }
+
+        if ($order->order_status === 'cancelled') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cancelled orders cannot be marked as paid.',
+            ], 422);
+        }
+
+        if ($order->payment_status === 'paid') {
+            return response()->json([
+                'success' => false,
+                'message' => 'This order is already marked as paid.',
+            ], 422);
+        }
+
+        $order->payment_status = 'paid';
+        $order->save();
+
+        Payment::query()
+            ->where('order_id', $order->id)
+            ->update([
+                'status' => 'captured',
+                'verified_at' => now(),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Payment verified and marked as Paid.',
             'data' => $this->serializeOrder($order->fresh(['items', 'user'])),
         ]);
     }

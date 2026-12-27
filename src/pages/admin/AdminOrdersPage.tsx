@@ -15,6 +15,7 @@ import {
   createDirectOrder,
   fetchAdminOrders,
   fetchDirectOrderOptions,
+  markAdminOrderPaid,
   updateAdminOrderStatus,
   type AdminOrderDto,
   type AdminOrderLineItem,
@@ -62,6 +63,7 @@ export function AdminOrdersPage() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   // Lightbox state
@@ -331,6 +333,29 @@ export function AdminOrdersPage() {
       });
     } finally {
       setUpdatingOrderId(null);
+    }
+  };
+
+  const handleMarkPaid = async (order: AdminOrderDto) => {
+    if (markingPaidId || order.paymentStatus === 'paid') return;
+    setMarkingPaidId(order.id);
+    setFeedback(null);
+    try {
+      const updated = await markAdminOrderPaid(order.id);
+      setOrders((prev) =>
+        prev.map((entry) => (entry.id === updated.id ? updated : entry))
+      );
+      setFeedback({
+        type: 'success',
+        text: `Payment verified and marked as Paid for ${updated.orderNumber}.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not mark order as paid.',
+      });
+    } finally {
+      setMarkingPaidId(null);
     }
   };
 
@@ -634,7 +659,22 @@ export function AdminOrdersPage() {
                       <strong>{formatMoney(order.totalAmount)}</strong>
                     </td>
                     <td>
-                      <Badge variant="outline">{order.paymentStatus}</Badge>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}>
+                        <Badge variant={order.paymentStatus === 'paid' ? 'accent' : 'outline'}>
+                          {order.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                        </Badge>
+                        {order.paymentStatus !== 'paid' && order.orderStatus !== 'cancelled' && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={Boolean(markingPaidId)}
+                            onClick={() => void handleMarkPaid(order)}
+                          >
+                            {markingPaidId === order.id ? 'Saving...' : 'Mark as Paid'}
+                          </Button>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <Badge

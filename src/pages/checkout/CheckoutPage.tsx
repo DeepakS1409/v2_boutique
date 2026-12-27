@@ -493,7 +493,8 @@ export function CheckoutPage() {
                       <div>
                         <strong className="type-h4">{item.name}</strong>
                         <p className="type-caption text-secondary">
-                          Size: {item.size} · Colour: {item.colour} · Qty: {item.quantity}
+                          Size: {item.size} · Colour: {item.colour} · Qty: {item.quantity} ·{' '}
+                          {formatMoney(item.price)} each
                         </p>
                       </div>
                       <span className="type-body" style={{ color: 'var(--color-secondary)' }}>
@@ -503,9 +504,22 @@ export function CheckoutPage() {
                   ))}
                 </div>
 
-                <p className="type-body-sm text-secondary">
-                  Your order will be saved with <strong>Pending</strong> payment status, and WhatsApp will open with your complete order summary so you can press Send to confirm with V2 BOUTIQUE.
-                </p>
+                <div
+                  style={{
+                    padding: 'var(--space-4)',
+                    backgroundColor: 'var(--color-bg-secondary)',
+                    border: '1px solid var(--color-border-default)',
+                  }}
+                >
+                  <p className="type-body-sm">
+                    <strong>Manual GPay / UPI Payment via WhatsApp</strong>
+                  </p>
+                  <p className="type-body-sm text-secondary" style={{ marginTop: '4px' }}>
+                    After clicking <strong>Proceed to Payment</strong>, your order is saved with{' '}
+                    <strong>Pending</strong> payment status and WhatsApp will open with your order summary.
+                    V2 BOUTIQUE will share our GPay UPI ID or QR code on WhatsApp to complete payment.
+                  </p>
+                </div>
 
                 <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
                   <Button
@@ -516,8 +530,8 @@ export function CheckoutPage() {
                     onClick={() => void handlePlaceOrder()}
                   >
                     {submitting
-                      ? 'Placing Order...'
-                      : `Place Order (${formatMoney(finalTotal)})`}
+                      ? 'Saving Order...'
+                      : `Proceed to Payment (${formatMoney(finalTotal)})`}
                   </Button>
                   {!isBuyNowMode && (
                     <Button variant="outline" size="lg" onClick={openCart}>
