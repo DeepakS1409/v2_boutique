@@ -25,6 +25,17 @@
     background-color var(--duration-fast) var(--ease-editorial);
 }
 
+input.v2-field__input,
+textarea.v2-field__input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="search"].v2-field__input::-webkit-search-decoration,
+input[type="search"].v2-field__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
 .v2-field__input::placeholder {
   color: var(--color-text-muted);
 }
