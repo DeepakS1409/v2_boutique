@@ -1,103 +1,105 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AdminProtectedRoute } from '@/components/admin/AdminProtectedRoute';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { DevTestProtectedRoute } from '@/components/dev/DevTestProtectedRoute';
 import { MainLayout } from '@/components/layout';
 import { Container, Section } from '@/components/ui';
+import { RouteErrorBoundary } from '@/components/ui/RouteErrorBoundary';
 import { CollectionsPage } from '@/pages/CollectionsPage';
 import { DesignSystemPage } from '@/pages/DesignSystemPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProductDetailPage } from '@/pages/ProductDetailPage';
 import { WishlistPage } from '@/pages/WishlistPage';
+import { lazyWithRetry } from '@/utils/lazyWithRetry';
 
-const LoginPage = lazy(() =>
+const LoginPage = lazyWithRetry(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
-const RegisterPage = lazy(() =>
+const RegisterPage = lazyWithRetry(() =>
   import('@/pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 );
-const ForgotPasswordPage = lazy(() =>
+const ForgotPasswordPage = lazyWithRetry(() =>
   import('@/pages/auth/ForgotPasswordPage').then((m) => ({
     default: m.ForgotPasswordPage,
   }))
 );
-const ResetPasswordPage = lazy(() =>
+const ResetPasswordPage = lazyWithRetry(() =>
   import('@/pages/auth/ResetPasswordPage').then((m) => ({
     default: m.ResetPasswordPage,
   }))
 );
-const AccountPage = lazy(() =>
+const AccountPage = lazyWithRetry(() =>
   import('@/pages/account/AccountPage').then((m) => ({ default: m.AccountPage }))
 );
-const CheckoutPage = lazy(() =>
+const CheckoutPage = lazyWithRetry(() =>
   import('@/pages/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
 );
-const OrderConfirmationPage = lazy(() =>
+const OrderConfirmationPage = lazyWithRetry(() =>
   import('@/pages/checkout/OrderConfirmationPage').then((m) => ({
     default: m.OrderConfirmationPage,
   }))
 );
-const DevTestLoginPage = lazy(() =>
+const DevTestLoginPage = lazyWithRetry(() =>
   import('@/pages/dev/DevTestLoginPage').then((m) => ({
     default: m.DevTestLoginPage,
   }))
 );
-const DevTestProtectedPage = lazy(() =>
+const DevTestProtectedPage = lazyWithRetry(() =>
   import('@/pages/dev/DevTestProtectedPage').then((m) => ({
     default: m.DevTestProtectedPage,
   }))
 );
-const AdminLayout = lazy(() =>
+const AdminLayout = lazyWithRetry(() =>
   import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
-const AdminLoginPage = lazy(() =>
+const AdminLoginPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminLoginPage').then((m) => ({
     default: m.AdminLoginPage,
   }))
 );
-const AdminOverviewPage = lazy(() =>
+const AdminOverviewPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminOverviewPage').then((m) => ({
     default: m.AdminOverviewPage,
   }))
 );
-const AdminProductsPage = lazy(() =>
+const AdminProductsPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminProductsPage').then((m) => ({
     default: m.AdminProductsPage,
   }))
 );
-const AdminCategoriesPage = lazy(() =>
+const AdminCategoriesPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminCategoriesPage').then((m) => ({
     default: m.AdminCategoriesPage,
   }))
 );
-const AdminInventoryPage = lazy(() =>
+const AdminInventoryPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminInventoryPage').then((m) => ({
     default: m.AdminInventoryPage,
   }))
 );
-const AdminOrdersPage = lazy(() =>
+const AdminOrdersPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminOrdersPage').then((m) => ({
     default: m.AdminOrdersPage,
   }))
 );
-const AdminCustomersPage = lazy(() =>
+const AdminCustomersPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminCustomersPage').then((m) => ({
     default: m.AdminCustomersPage,
   }))
 );
-const AdminSettingsPage = lazy(() =>
+const AdminSettingsPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminSettingsPage').then((m) => ({
     default: m.AdminSettingsPage,
   }))
 );
-const AdminPaymentsPage = lazy(() =>
+const AdminPaymentsPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminPaymentsPage').then((m) => ({
     default: m.AdminPaymentsPage,
   }))
 );
-const AdminAnalyticsPage = lazy(() =>
+const AdminAnalyticsPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminAnalyticsPage').then((m) => ({
     default: m.AdminAnalyticsPage,
   }))
@@ -117,6 +119,7 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <MainLayout />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <HomePage /> },
       { path: 'collections', element: <CollectionsPage /> },
@@ -204,6 +207,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/admin/login',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <Suspense fallback={<RouteFallback />}>
         <AdminLoginPage />
@@ -212,6 +216,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/admin',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <AdminProtectedRoute>
         <Suspense fallback={<RouteFallback />}>
