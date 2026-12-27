@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, Heart } from 'lucide-react';
 import { useWishlist } from '@/context/WishlistContext';
 import type { ProductItem } from '@/types/product';
@@ -12,6 +12,8 @@ export interface ProductCardProps {
 
 export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const navigate = useNavigate();
+  const location = useLocation();
   const wishlisted = isWishlisted(product.id);
 
   const formatMoney = (amount: number) =>
@@ -34,7 +36,14 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           type="button"
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={wishlisted}
-          onClick={() => toggleWishlist(product.id)}
+          onClick={() => {
+            if (!toggleWishlist(product.id)) {
+              const redirect = `${location.pathname}${location.search}`;
+              navigate(
+                `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent(redirect)}`
+              );
+            }
+          }}
           className={`v2-product-card__wishlist ${wishlisted ? 'v2-product-card__wishlist--active' : ''}`.trim()}
         >
           <Heart size={15} strokeWidth={1.6} fill={wishlisted ? 'currentColor' : 'none'} />

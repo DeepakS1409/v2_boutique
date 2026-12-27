@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Heart, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import type { ProductItem } from '@/types/product';
@@ -13,8 +14,11 @@ export interface QuickViewModalProps {
 }
 
 export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
+  const { user } = useAuth();
   const { items: cartItems, addItem, updateQuantity, removeItem, openCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [activePhoto, setActivePhoto] = useState<0 | 1>(0);
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [sizeError, setSizeError] = useState<string>('');
@@ -70,16 +74,26 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
       return;
     }
 
-    addItem({
-      productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      price: product.price,
-      image: product.images[0],
-      size: selectedSize || 'One Size',
-      colour: defaultColour,
-      quantity: 1,
-    });
+    const redirect = `${location.pathname}${location.search}`;
+    if (
+      !user ||
+      !addItem({
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        image: product.images[0],
+        size: selectedSize || 'One Size',
+        colour: defaultColour,
+        quantity: 1,
+      })
+    ) {
+      onClose();
+      navigate(
+        `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent(redirect)}`
+      );
+      return;
+    }
     onClose();
     openCart();
   };
@@ -245,7 +259,15 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
               type="button"
               variant="outline"
               aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-              onClick={() => toggleWishlist(product.id)}
+              onClick={() => {
+                if (!toggleWishlist(product.id)) {
+                  const redirect = `${location.pathname}${location.search}`;
+                  onClose();
+                  navigate(
+                    `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent(redirect)}`
+                  );
+                }
+              }}
             >
               <Heart size={16} strokeWidth={1.6} fill={wishlisted ? 'currentColor' : 'none'} />
             </Button>

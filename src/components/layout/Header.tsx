@@ -177,7 +177,15 @@ export function Header() {
               type="button"
               className="v2-header__icon-btn"
               aria-label={`Cart with ${totalItems} items`}
-              onClick={openCart}
+              onClick={() => {
+                if (!user) {
+                  navigate(
+                    `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent('/')}`
+                  );
+                  return;
+                }
+                openCart();
+              }}
             >
               <ShoppingBag size={18} strokeWidth={1.5} />
               <span className="v2-header__action-label type-overline">
@@ -213,6 +221,12 @@ export function Header() {
             style={{ textAlign: 'left' }}
             onClick={() => {
               setMobileOpen(false);
+              if (!user) {
+                navigate(
+                  `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent('/')}`
+                );
+                return;
+              }
               openCart();
             }}
           >

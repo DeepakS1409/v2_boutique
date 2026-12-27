@@ -75,6 +75,7 @@ class EnsureMongoIndexes extends Command
 
         $db->selectCollection('customer_addresses')->createIndex(['user_id' => 1, 'is_default' => -1, 'created_at' => -1], ['name' => 'idx_addresses_user']);
         $db->selectCollection('cart_items')->createIndex(['user_id' => 1, 'product_id' => 1, 'size' => 1, 'colour' => 1], ['unique' => true, 'name' => 'idx_cart_items_unique']);
+        $db->selectCollection('wishlist_items')->createIndex(['user_id' => 1, 'product_id' => 1], ['unique' => true, 'name' => 'idx_wishlist_items_unique']);
 
         $db->selectCollection('orders')->createIndex(['order_number' => 1], ['unique' => true, 'name' => 'idx_orders_number_unique']);
         $db->selectCollection('orders')->createIndex(['user_id' => 1, 'created_at' => -1], ['name' => 'idx_orders_user']);

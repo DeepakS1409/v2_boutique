@@ -1,12 +1,23 @@
 import { Heart, ArrowRight, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Container, ProductCard, Section, getButtonClassName } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useProducts } from '@/hooks/useProducts';
 
 export function WishlistPage() {
+  const { user, loading: authLoading } = useAuth();
   const { wishlistIds, clearWishlist } = useWishlist();
   const { products, loading } = useProducts();
+
+  if (!authLoading && !user) {
+    return (
+      <Navigate
+        to={`/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=/wishlist`}
+        replace
+      />
+    );
+  }
 
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
 

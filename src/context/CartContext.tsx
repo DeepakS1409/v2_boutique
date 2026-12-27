@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { ALL_PRODUCTS } from '@/data/products';
-import { apiRequest, isApiConfigured } from '@/lib/apiClient';
+import { apiRequest, getAuthToken, isApiConfigured } from '@/lib/apiClient';
 
 export interface CartItem {
   key: string;
@@ -33,7 +33,7 @@ interface CartContextValue {
   pendingGuestMergeCount: number;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (item: AddCartItemInput) => void;
+  addItem: (item: AddCartItemInput) => boolean;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
   clearCart: () => void;
@@ -41,7 +41,7 @@ interface CartContextValue {
   dismissGuestMerge: () => void;
 }
 
-const STORAGE_KEY = 'v2_boutique_cart_v1';
+const LEGACY_STORAGE_KEY = 'v2_boutique_cart_v1';
 
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -49,46 +49,34 @@ function makeVariantKey(productId: string, size: string, colour: string): string
   return `${productId}__${size}__${colour}`;
 }
 
-function readStoredCart(): CartItem[] {
-  if (typeof window === 'undefined') return [];
+function clearLegacyStoredCart(): void {
+  if (typeof window === 'undefined') return;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
-    return [];
-  }
-}
-
-function writeStoredCart(items: CartItem[]) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {
-    // Ignore storage quota errors
+    // Ignore storage errors
   }
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [items, setItems] = useState<CartItem[]>(readStoredCart);
-  const [pendingGuestItems, setPendingGuestItems] = useState<CartItem[]>([]);
+  const [items, setItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  useEffect(() => {
-    if (!user) {
-      writeStoredCart(items);
-    }
-  }, [items, user]);
+  const userId = user?.id ?? null;
 
   useEffect(() => {
-    if (!user || !isApiConfigured) {
-      setPendingGuestItems([]);
+    clearLegacyStoredCart();
+    // Always clear previous customer's in-memory cart immediately on logout or account switch
+    setItems([]);
+    setIsCartOpen(false);
+
+    if (!userId || !isApiConfigured || !getAuthToken()) {
       return;
     }
 
     let active = true;
-    const syncAccountCart = async () => {
+    const fetchCustomerCart = async () => {
       try {
         const data = await apiRequest<
           {
@@ -122,41 +110,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
           };
         });
 
-        const guestItems = readStoredCart();
-        if (guestItems.length > 0 && dbItems.length === 0) {
-          await apiRequest('/cart/merge', {
-            method: 'POST',
-            auth: true,
-            body: { items: guestItems },
-          });
-          if (active) {
-            setItems(guestItems);
-            writeStoredCart([]);
-          }
-        } else if (guestItems.length > 0 && dbItems.length > 0) {
-          if (active) {
-            setItems(dbItems);
-            setPendingGuestItems(guestItems);
-          }
-        } else if (active) {
-          setItems(dbItems);
-        }
+        setItems(dbItems);
       } catch {
-        // Keep local state if backend cart endpoint is not yet populated
+        if (active) setItems([]);
       }
     };
 
-    void syncAccountCart();
+    void fetchCustomerCart();
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [userId]);
 
-  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const openCart = useCallback(() => {
+    if (!userId) return;
+    setIsCartOpen(true);
+  }, [userId]);
+
   const closeCart = useCallback(() => setIsCartOpen(false), []);
 
   const addItem = useCallback(
-    (input: AddCartItemInput) => {
+    (input: AddCartItemInput): boolean => {
+      if (!userId || !isApiConfigured || !getAuthToken()) {
+        return false;
+      }
+
       const key = makeVariantKey(input.productId, input.size, input.colour);
       setItems((prev) => {
         const existing = prev.find((entry) => entry.key === key);
@@ -164,13 +142,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
           ? Math.min(10, existing.quantity + input.quantity)
           : Math.min(10, input.quantity);
 
-        if (user && isApiConfigured) {
-          void apiRequest('/cart/items', {
-            method: 'PUT',
-            auth: true,
-            body: { ...input, quantity: nextQty },
-          }).catch(() => {});
-        }
+        void apiRequest('/cart/items', {
+          method: 'PUT',
+          auth: true,
+          body: {
+            productId: input.productId,
+            slug: input.slug,
+            name: input.name,
+            size: input.size,
+            colour: input.colour,
+            quantity: nextQty,
+          },
+        }).catch(() => {});
 
         if (existing) {
           return prev.map((entry) =>
@@ -179,16 +162,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
         return [...prev, { ...input, key, quantity: nextQty }];
       });
+
+      return true;
     },
-    [user]
+    [userId]
   );
 
   const updateQuantity = useCallback(
     (key: string, quantity: number) => {
+      if (!userId || !isApiConfigured || !getAuthToken()) return;
+
       const clamped = Math.max(0, Math.min(10, quantity));
       setItems((prev) => {
         const target = prev.find((entry) => entry.key === key);
-        if (target && user && isApiConfigured) {
+        if (target) {
           if (clamped === 0) {
             void apiRequest('/cart/items', {
               method: 'DELETE',
@@ -223,7 +210,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         );
       });
     },
-    [user]
+    [userId]
   );
 
   const removeItem = useCallback(
@@ -235,66 +222,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => {
     setItems([]);
-    if (user && isApiConfigured) {
+    if (userId && isApiConfigured && getAuthToken()) {
       void apiRequest('/cart', { method: 'DELETE', auth: true }).catch(() => {});
-    } else {
-      writeStoredCart([]);
     }
-  }, [user]);
+  }, [userId]);
 
-  const mergeGuestCart = useCallback(async () => {
-    if (!user || !isApiConfigured || pendingGuestItems.length === 0) return;
-
-    const mergedMap = new Map<string, CartItem>();
-    for (const item of items) {
-      mergedMap.set(item.key, item);
-    }
-    for (const guest of pendingGuestItems) {
-      const existing = mergedMap.get(guest.key);
-      if (existing) {
-        mergedMap.set(guest.key, {
-          ...existing,
-          quantity: Math.min(10, existing.quantity + guest.quantity),
-        });
-      } else {
-        mergedMap.set(guest.key, guest);
-      }
-    }
-
-    const merged = Array.from(mergedMap.values());
-    await apiRequest('/cart/merge', {
-      method: 'POST',
-      auth: true,
-      body: { items: merged },
-    }).catch(() => {});
-
-    setItems(merged);
-    setPendingGuestItems([]);
-    writeStoredCart([]);
-  }, [user, items, pendingGuestItems]);
-
-  const dismissGuestMerge = useCallback(() => {
-    setPendingGuestItems([]);
-    writeStoredCart([]);
-  }, []);
+  const mergeGuestCart = useCallback(async () => {}, []);
+  const dismissGuestMerge = useCallback(() => {}, []);
 
   const totalItems = useMemo(
-    () => items.reduce((sum, item) => sum + item.quantity, 0),
-    [items]
+    () => (userId ? items.reduce((sum, item) => sum + item.quantity, 0) : 0),
+    [userId, items]
   );
 
   const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-    [items]
+    () => (userId ? items.reduce((sum, item) => sum + item.price * item.quantity, 0) : 0),
+    [userId, items]
   );
 
   const value = useMemo<CartContextValue>(
     () => ({
-      items,
+      items: userId ? items : [],
       totalItems,
       subtotal,
-      isCartOpen,
-      pendingGuestMergeCount: pendingGuestItems.length,
+      isCartOpen: Boolean(userId && isCartOpen),
+      pendingGuestMergeCount: 0,
       openCart,
       closeCart,
       addItem,
@@ -305,11 +257,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       dismissGuestMerge,
     }),
     [
+      userId,
       items,
       totalItems,
       subtotal,
       isCartOpen,
-      pendingGuestItems.length,
       openCart,
       closeCart,
       addItem,

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Heart, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Badge, Button, Container, Divider, ProductCard, QuickViewModal, Section } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useProducts } from '@/hooks/useProducts';
@@ -12,6 +13,7 @@ import './ProductDetailPage.css';
 export function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { items: cartItems, addItem, updateQuantity, removeItem, openCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { products } = useProducts();
@@ -149,7 +151,12 @@ export function ProductDetailPage() {
       return;
     }
 
-    addItem(itemPayload);
+    if (!user || !addItem(itemPayload)) {
+      navigate(
+        `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent(`/product/${product.slug}`)}`
+      );
+      return;
+    }
     setAddedNotice(true);
   };
 
@@ -447,7 +454,13 @@ export function ProductDetailPage() {
                 variant="secondary"
                 size="lg"
                 aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                onClick={() => toggleWishlist(product.id)}
+                onClick={() => {
+                  if (!toggleWishlist(product.id)) {
+                    navigate(
+                      `/login?message=${encodeURIComponent('Please log in to continue.')}&redirect=${encodeURIComponent(`/product/${product.slug}`)}`
+                    );
+                  }
+                }}
               >
                 <Heart size={16} strokeWidth={1.6} fill={wishlisted ? 'currentColor' : 'none'} />
                 <span>{wishlisted ? 'Saved' : 'Wishlist'}</span>

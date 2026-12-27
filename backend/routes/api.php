@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StoreSettingsController;
+use App\Http\Controllers\Api\V1\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -97,6 +98,14 @@ Route::prefix('v1')->group(function () {
         Route::put('/items', [CartController::class, 'upsertItem']);
         Route::delete('/items', [CartController::class, 'removeItem']);
         Route::delete('/', [CartController::class, 'clear']);
+    });
+
+    // Customer Wishlist Persistence
+    Route::prefix('wishlist')->middleware('auth:sanctum')->group(function () {
+        Route::get('/', [WishlistController::class, 'index']);
+        Route::post('/', [WishlistController::class, 'store']);
+        Route::delete('/{productId}', [WishlistController::class, 'destroy']);
+        Route::delete('/', [WishlistController::class, 'clear']);
     });
 
     // Customer Orders & Checkout (COD)
