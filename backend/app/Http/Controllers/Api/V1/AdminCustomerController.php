@@ -145,7 +145,10 @@ class AdminCustomerController extends Controller
             ], 403);
         }
 
-        $user->update(['is_active' => false]);
+        $user->update([
+            'is_active' => false,
+            'deactivated_at' => now(),
+        ]);
         $user->tokens()->delete();
 
         return response()->json([

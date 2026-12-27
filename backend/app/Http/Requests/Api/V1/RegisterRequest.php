@@ -2,11 +2,12 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Models\User;
 use App\Support\IdentifierNormalizer;
+use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
@@ -34,13 +35,29 @@ class RegisterRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('mongodb.users', 'email'),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $exists = User::query()
+                        ->where('email', (string) $value)
+                        ->where('is_active', '!=', false)
+                        ->exists();
+                    if ($exists) {
+                        $fail('An account with this email already exists. Please sign in.');
+                    }
+                },
             ],
             'mobile_number' => [
                 'required',
                 'string',
                 'regex:/^\+91[6-9]\d{9}$/',
-                Rule::unique('mongodb.users', 'mobile_number'),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $exists = User::query()
+                        ->where('mobile_number', (string) $value)
+                        ->where('is_active', '!=', false)
+                        ->exists();
+                    if ($exists) {
+                        $fail('An account with this mobile number already exists. Please sign in.');
+                    }
+                },
             ],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ];

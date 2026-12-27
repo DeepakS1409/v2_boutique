@@ -21,11 +21,13 @@ class AdminAuthController extends Controller
 
         if (IdentifierNormalizer::isEmail($rawIdentifier)) {
             $email = IdentifierNormalizer::normalizeEmail($rawIdentifier);
-            $user = User::where('email', $email)->first();
+            $user = User::where('email', $email)->where('is_active', '!=', false)->first()
+                ?? User::where('email', $email)->first();
         } else {
             $mobile = IdentifierNormalizer::normalizeMobile($rawIdentifier);
             $user = $mobile
-                ? User::where('mobile_number', $mobile)->first()
+                ? (User::where('mobile_number', $mobile)->where('is_active', '!=', false)->first()
+                    ?? User::where('mobile_number', $mobile)->first())
                 : null;
         }
 
@@ -118,18 +120,20 @@ class AdminAuthController extends Controller
 
         $duplicateEmail = User::query()
             ->where('email', $normalizedEmail)
+            ->where('is_active', '!=', false)
             ->where('_id', '!=', $user->id)
             ->exists();
 
         if ($duplicateEmail) {
             return response()->json([
                 'success' => false,
-                'message' => 'This email address is already registered to another account.',
+                'message' => 'This email address is already registered to another active account.',
             ], 422);
         }
 
         $duplicateMobile = User::query()
             ->where('mobile_number', $normalizedMobile)
+            ->where('is_active', '!=', false)
             ->where('_id', '!=', $user->id)
             ->exists();
 

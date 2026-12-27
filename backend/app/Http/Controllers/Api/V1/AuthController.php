@@ -50,7 +50,10 @@ class AuthController extends Controller
         $validated = $request->validated();
         $email = strtolower(trim($validated['email']));
 
-        $user = User::where('email', $email)->first();
+        $user = User::where('email', $email)
+            ->where('is_active', '!=', false)
+            ->first()
+            ?? User::where('email', $email)->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
@@ -107,7 +110,10 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::where('mobile_number', $mobile)->first();
+        $user = User::where('mobile_number', $mobile)
+            ->where('is_active', '!=', false)
+            ->first()
+            ?? User::where('mobile_number', $mobile)->first();
 
         if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
             return response()->json([

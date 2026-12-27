@@ -14,17 +14,51 @@ class EnsureMongoIndexes extends Command
     public function handle(): int
     {
         $db = DB::connection('mongodb')->getMongoDB();
+        $users = $db->selectCollection('users');
 
-        $db->selectCollection('users')->createIndex(['email' => 1], ['unique' => true, 'name' => 'idx_users_email_unique']);
-        $db->selectCollection('users')->createIndex(
+        // Backfill missing is_active on legacy active user documents before creating partial indexes
+        $users->updateMany(
+            ['is_active' => ['$exists' => false]],
+            ['$set' => ['is_active' => true]]
+        );
+
+        // Drop legacy global unique indexes on email/mobile_number if they don't filter on is_active: true
+        foreach ($users->listIndexes() as $index) {
+            $name = $index->getName();
+            $key = (array) $index->getKey();
+            $partial = $index->offsetExists('partialFilterExpression')
+                ? (array) $index->offsetGet('partialFilterExpression')
+                : [];
+
+            $isEmailIndex = array_key_exists('email', $key) && count($key) === 1;
+            $isMobileIndex = array_key_exists('mobile_number', $key) && count($key) === 1;
+
+            if (($isEmailIndex || $isMobileIndex) && (($partial['is_active'] ?? null) !== true)) {
+                $users->dropIndex($name);
+            }
+        }
+
+        // Enforce uniqueness ONLY on active accounts (is_active: true) so deactivated accounts release email/mobile
+        $users->createIndex(
+            ['email' => 1],
+            [
+                'unique' => true,
+                'partialFilterExpression' => ['is_active' => true],
+                'name' => 'idx_users_email_unique',
+            ]
+        );
+        $users->createIndex(
             ['mobile_number' => 1],
             [
                 'unique' => true,
-                'partialFilterExpression' => ['mobile_number' => ['$type' => 'string']],
+                'partialFilterExpression' => [
+                    'is_active' => true,
+                    'mobile_number' => ['$type' => 'string'],
+                ],
                 'name' => 'idx_users_mobile_unique',
             ]
         );
-        $db->selectCollection('users')->createIndex(['role' => 1, 'is_active' => 1], ['name' => 'idx_users_role_active']);
+        $users->createIndex(['role' => 1, 'is_active' => 1], ['name' => 'idx_users_role_active']);
 
         $db->selectCollection('personal_access_tokens')->createIndex(['token' => 1], ['unique' => true, 'name' => 'idx_pat_token_unique']);
         $db->selectCollection('personal_access_tokens')->createIndex(['tokenable_type' => 1, 'tokenable_id' => 1], ['name' => 'idx_pat_tokenable']);
