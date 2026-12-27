@@ -69,6 +69,19 @@ interface ApiProductResource {
   created_at?: string;
 }
 
+export function isProductAvailableForCustomer(product: ProductItem): boolean {
+  if (!product.inStock || product.stockQuantity <= 0) {
+    return false;
+  }
+  if (product.sizes.length > 0 && !product.sizes.some((s) => s.available)) {
+    return false;
+  }
+  if (product.colours.length > 0 && !product.colours.some((c) => c.available)) {
+    return false;
+  }
+  return true;
+}
+
 function mapApiProduct(row: ApiProductResource): ProductItem {
   const imageUrls = Array.isArray(row.images)
     ? row.images
@@ -140,10 +153,11 @@ export async function fetchStorefrontProducts(options?: {
   const pageSize = Math.max(1, options?.pageSize ?? 50);
 
   if (!isApiConfigured) {
+    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
     const start = (page - 1) * pageSize;
     return {
-      products: ALL_PRODUCTS.slice(start, start + pageSize),
-      total: ALL_PRODUCTS.length,
+      products: available.slice(start, start + pageSize),
+      total: available.length,
       source: 'local',
     };
   }
@@ -155,25 +169,27 @@ export async function fetchStorefrontProducts(options?: {
 
     const list = Array.isArray(raw) ? raw : raw?.products ?? [];
     if (list.length === 0) {
+      const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
       const start = (page - 1) * pageSize;
       return {
-        products: ALL_PRODUCTS.slice(start, start + pageSize),
-        total: ALL_PRODUCTS.length,
+        products: available.slice(start, start + pageSize),
+        total: available.length,
         source: 'local',
       };
     }
 
-    const mapped = list.map(mapApiProduct);
+    const mapped = list.map(mapApiProduct).filter(isProductAvailableForCustomer);
     return {
       products: mapped,
       total: Array.isArray(raw) ? mapped.length : raw?.total ?? mapped.length,
       source: 'api',
     };
   } catch {
+    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
     const start = (page - 1) * pageSize;
     return {
-      products: ALL_PRODUCTS.slice(start, start + pageSize),
-      total: ALL_PRODUCTS.length,
+      products: available.slice(start, start + pageSize),
+      total: available.length,
       source: 'local',
     };
   }
@@ -184,9 +200,10 @@ export async function fetchFeaturedProducts(limit = 4): Promise<{
   source: DataSource;
 }> {
   if (!isApiConfigured) {
-    const flagged = ALL_PRODUCTS.filter((p) => p.featured);
+    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
+    const flagged = available.filter((p) => p.featured);
     return {
-      products: (flagged.length > 0 ? flagged : ALL_PRODUCTS).slice(0, limit),
+      products: (flagged.length > 0 ? flagged : available).slice(0, limit),
       source: 'local',
     };
   }
@@ -195,12 +212,15 @@ export async function fetchFeaturedProducts(limit = 4): Promise<{
     const raw = await apiRequest<ApiProductResource[]>(
       `/products/featured?limit=${limit}`
     );
-    const list = Array.isArray(raw) ? raw.map(mapApiProduct) : [];
+    const list = Array.isArray(raw)
+      ? raw.map(mapApiProduct).filter(isProductAvailableForCustomer)
+      : [];
     return { products: list, source: 'api' };
   } catch {
-    const flagged = ALL_PRODUCTS.filter((p) => p.featured);
+    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
+    const flagged = available.filter((p) => p.featured);
     return {
-      products: (flagged.length > 0 ? flagged : ALL_PRODUCTS).slice(0, limit),
+      products: (flagged.length > 0 ? flagged : available).slice(0, limit),
       source: 'local',
     };
   }
@@ -285,8 +305,9 @@ export async function fetchProductBySlug(slug: string): Promise<{
   source: DataSource;
 }> {
   if (!isApiConfigured) {
+    const found = ALL_PRODUCTS.find((p) => p.slug === slug) ?? null;
     return {
-      product: ALL_PRODUCTS.find((p) => p.slug === slug) ?? null,
+      product: found && isProductAvailableForCustomer(found) ? found : null,
       source: 'local',
     };
   }
@@ -295,10 +316,15 @@ export async function fetchProductBySlug(slug: string): Promise<{
     const raw = await apiRequest<ApiProductResource | null>(
       `/products/${encodeURIComponent(slug)}`
     );
-    return { product: raw ? mapApiProduct(raw) : null, source: 'api' };
-  } catch {
+    const mapped = raw ? mapApiProduct(raw) : null;
     return {
-      product: ALL_PRODUCTS.find((p) => p.slug === slug) ?? null,
+      product: mapped && isProductAvailableForCustomer(mapped) ? mapped : null,
+      source: 'api',
+    };
+  } catch {
+    const found = ALL_PRODUCTS.find((p) => p.slug === slug) ?? null;
+    return {
+      product: found && isProductAvailableForCustomer(found) ? found : null,
       source: 'local',
     };
   }

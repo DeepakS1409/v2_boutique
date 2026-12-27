@@ -179,9 +179,9 @@ export function CollectionsPage() {
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="v2-catalogue-empty">
-              <h2 className="type-h2">No outfits match your selection</h2>
+              <h2 className="type-h2">No products available</h2>
               <p className="type-body text-secondary">
-                Try clearing your search or resetting the filters to see all available outfits.
+                No in-stock products match this selection right now. Try clearing your filters to view all available outfits.
               </p>
               <Button variant="primary" size="md" onClick={resetFilters}>
                 Clear All

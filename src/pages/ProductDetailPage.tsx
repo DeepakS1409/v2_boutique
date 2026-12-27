@@ -17,18 +17,23 @@ export function ProductDetailPage() {
   const { products } = useProducts();
   const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
 
-  const product = products.find((p) => p.slug === slug) ?? products[0];
-  const wishlisted = isWishlisted(product.id);
-  const relatedProducts = useMemo(
-    () =>
-      products
-        .filter((p) => p.id !== product.id && p.category === product.category)
-        .concat(products.filter((p) => p.id !== product.id && p.category !== product.category))
-        .slice(0, 4),
-    [products, product.id, product.category]
-  );
+  const product = slug
+    ? products.find((p) => p.slug === slug) ?? null
+    : products[0] ?? null;
+
+  const wishlisted = product ? isWishlisted(product.id) : false;
+  const relatedProducts = useMemo(() => {
+    if (!product) return [];
+    return products
+      .filter((p) => p.id !== product.id && p.category === product.category)
+      .concat(products.filter((p) => p.id !== product.id && p.category !== product.category))
+      .slice(0, 4);
+  }, [products, product]);
+
   const firstAvailableColour =
-    product.colours.find((c) => c.available)?.name ?? product.colours[0]?.name ?? 'Default';
+    product?.colours.find((c) => c.available)?.name ??
+    product?.colours[0]?.name ??
+    'Default';
 
   const [activeImageIndex, setActiveImageIndex] = useState<0 | 1>(0);
   const [selectedSize, setSelectedSize] = useState<string>('');
@@ -38,6 +43,7 @@ export function ProductDetailPage() {
   const [addedNotice, setAddedNotice] = useState<boolean>(false);
 
   useEffect(() => {
+    if (!product) return;
     setActiveImageIndex(0);
     setSelectedSize('');
     setSelectedColour(
@@ -47,6 +53,24 @@ export function ProductDetailPage() {
     setErrorMessage('');
     setAddedNotice(false);
   }, [product]);
+
+  if (!product || !product.inStock || product.stockQuantity <= 0) {
+    return (
+      <Section surface="primary" spacing="lg">
+        <Container size="sm" style={{ textAlign: 'center' }}>
+          <h1 className="type-h1">No products available</h1>
+          <p className="type-body text-secondary" style={{ marginBlock: 'var(--space-4)' }}>
+            This outfit is currently unavailable. Explore our other in-stock pieces below.
+          </p>
+          <Link to="/collections">
+            <Button variant="primary" size="md">
+              Browse Available Outfits
+            </Button>
+          </Link>
+        </Container>
+      </Section>
+    );
+  }
 
   const formatMoney = (amount: number) =>
     new Intl.NumberFormat('en-US', {
@@ -65,13 +89,27 @@ export function ProductDetailPage() {
   );
 
   const handleAddOrBuy = (mode: 'cart' | 'buy') => {
-    if (!product.inStock) {
-      setErrorMessage('This item is currently out of stock.');
+    if (!product.inStock || product.stockQuantity <= 0) {
+      setErrorMessage('This item is currently unavailable.');
       return;
     }
     if (product.sizes.length > 0 && !selectedSize) {
       setAddedNotice(false);
       setErrorMessage('Please select a size.');
+      return;
+    }
+    const chosenSizeObj = product.sizes.find((s) => s.label === selectedSize);
+    if (chosenSizeObj && !chosenSizeObj.available) {
+      setErrorMessage('Selected size is currently unavailable.');
+      return;
+    }
+    const chosenColourObj = product.colours.find((c) => c.name === selectedColour);
+    if (chosenColourObj && !chosenColourObj.available) {
+      setErrorMessage('Selected colour is currently unavailable.');
+      return;
+    }
+    if (quantity > product.stockQuantity) {
+      setErrorMessage(`Only ${product.stockQuantity} available in stock.`);
       return;
     }
 
@@ -280,7 +318,7 @@ export function ProductDetailPage() {
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                  onClick={() => setQuantity((q) => Math.min(Math.min(10, product.stockQuantity), q + 1))}
                   className="v2-pdp-option-btn"
                   style={{ display: 'grid', placeItems: 'center', paddingInline: 0 }}
                 >

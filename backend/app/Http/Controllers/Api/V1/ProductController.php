@@ -35,6 +35,7 @@ class ProductController extends Controller
         return Product::query()
             ->with(['category', 'images', 'variants'])
             ->where('status', 'active')
+            ->where('stock_quantity', '>', 0)
             ->whereIn('category_id', $activeCategoryIds)
             ->whereIn('_id', $twoImageProductIds);
     }

@@ -20,6 +20,7 @@ class CategoryController extends Controller
 
         $counts = Product::query()
             ->where('status', 'active')
+            ->where('stock_quantity', '>', 0)
             ->get(['category_id'])
             ->groupBy('category_id')
             ->map->count();

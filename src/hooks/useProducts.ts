@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ALL_PRODUCTS } from '@/data/products';
 import {
   fetchStorefrontProducts,
+  isProductAvailableForCustomer,
   type DataSource,
 } from '@/services/productService';
 import type { ProductItem } from '@/types/product';
@@ -11,7 +12,7 @@ let cachedSource: DataSource = 'local';
 
 export function useProducts() {
   const [products, setProducts] = useState<ProductItem[]>(
-    () => cachedProducts ?? ALL_PRODUCTS
+    () => cachedProducts ?? ALL_PRODUCTS.filter(isProductAvailableForCustomer)
   );
   const [source, setSource] = useState<DataSource>(cachedSource);
   const [loading, setLoading] = useState<boolean>(cachedProducts === null);
