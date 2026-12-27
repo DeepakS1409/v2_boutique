@@ -25,6 +25,55 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
+    Route::get('/health/db', function () {
+        $dsn = (string) config('database.connections.mongodb.dsn');
+        $parsed = parse_url($dsn);
+        $configuredDb = (string) config('database.connections.mongodb.database');
+        $defaultConn = (string) config('database.default');
+
+        $out = [
+            'default_connection' => $defaultConn,
+            'configured_database' => $configuredDb,
+            'dsn_present' => $dsn !== '',
+            'dsn_scheme' => $parsed['scheme'] ?? null,
+            'dsn_host' => $parsed['host'] ?? null,
+        ];
+
+        try {
+            $conn = \Illuminate\Support\Facades\DB::connection('mongodb');
+            $db = $conn->getDatabase();
+            $out['selected_database'] = $db->getDatabaseName();
+            $db->command(['ping' => 1]);
+            $out['ping'] = 'ok';
+
+            $cols = [];
+            foreach ($db->listCollections() as $c) {
+                $cols[] = $c->getName();
+            }
+            $out['collections'] = $cols;
+            $out['categories_raw_count'] = in_array('categories', $cols, true)
+                ? $db->selectCollection('categories')->countDocuments()
+                : 0;
+            $out['products_raw_count'] = in_array('products', $cols, true)
+                ? $db->selectCollection('products')->countDocuments()
+                : 0;
+            $out['categories_eloquent_active'] = \App\Models\Category::query()
+                ->where('status', 'active')
+                ->where('is_active', true)
+                ->count();
+            $out['products_eloquent_active_instock'] = \App\Models\Product::query()
+                ->where('status', 'active')
+                ->where('stock_quantity', '>', 0)
+                ->count();
+        } catch (\Throwable $e) {
+            $out['ping'] = 'error';
+            $out['error_class'] = get_class($e);
+            $out['error_message'] = $e->getMessage();
+        }
+
+        return response()->json($out);
+    });
+
     // Public Catalogue Endpoints (Phase M2)
     Route::get('/store-settings', [StoreSettingsController::class, 'show']);
     Route::get('/categories', [CategoryController::class, 'index']);
