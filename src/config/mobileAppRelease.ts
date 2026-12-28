@@ -10,7 +10,7 @@ export interface MobileAppReleaseConfig {
 }
 
 const DEFAULT_ANDROID_APK_URL =
-  'https://expo.dev/artifacts/eas/gB4LfF1QB8eTxrdOIVVKtZXlVoPmMsGw7tdbQP7sXJ8.apk';
+  'https://expo.dev/artifacts/eas/vCMw98daWD-OmgD22rgYS6eF769Jb806FbLNdjYOAG0.apk';
 
 const configuredUrl = (
   import.meta.env.VITE_ANDROID_APK_URL as string | undefined
@@ -26,7 +26,7 @@ export const MOBILE_APP_RELEASE: MobileAppReleaseConfig = {
   packageName: 'com.v2boutique.app',
   platform: 'Android (Standalone APK)',
   version: '1.0.2',
-  buildNumber: 5,
+  buildNumber: 3,
   releaseDate: '2026-12-28',
   apkUrl: resolvedApkUrl,
   changelog: [
