@@ -1,6 +1,9 @@
 const TOKEN_STORAGE_KEY = 'v2_boutique_auth_token';
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+const PRODUCTION_API_BASE_URL = 'https://v2-boutique-api.onrender.com/api';
+const rawBaseUrl =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
+  PRODUCTION_API_BASE_URL;
 
 function normalizeApiBaseUrl(url?: string): string {
   if (!url) return '';
@@ -87,7 +90,16 @@ export async function apiRequest<T>(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
+    const firstFieldError =
+      payload &&
+      typeof payload.errors === 'object' &&
+      payload.errors !== null
+        ? Object.values(payload.errors as Record<string, string[]>)
+            .flat()
+            .find((msg) => typeof msg === 'string' && msg.trim().length > 0)
+        : undefined;
     const message =
+      firstFieldError ||
       (payload && typeof payload.message === 'string' && payload.message) ||
       `Request failed (${response.status}).`;
     throw new Error(message);

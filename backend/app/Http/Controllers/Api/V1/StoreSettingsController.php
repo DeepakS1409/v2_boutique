@@ -27,6 +27,8 @@ class StoreSettingsController extends Controller
             'lowStockThreshold' => $record !== null
                 ? max(1, (int) $record->low_stock_threshold)
                 : 3,
+            'deliveryCharge' => (float) config('store.delivery_charge', 55.0),
+            'estimatedDeliveryDays' => (int) config('store.estimated_delivery_days', 7),
         ];
     }
 

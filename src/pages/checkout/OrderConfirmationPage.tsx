@@ -27,9 +27,9 @@ export function OrderConfirmationPage() {
   }, [orderNumber]);
 
   const formatMoney = (amount: number) =>
-    new Intl.NumberFormat('en-US', {
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       maximumFractionDigits: 0,
     }).format(amount);
 
@@ -160,11 +160,29 @@ export function OrderConfirmationPage() {
                     <span className="type-body-sm">{formatMoney(order.subtotal)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="type-body-sm text-secondary">Delivery</span>
+                    <span className="type-body-sm text-secondary">Delivery Charge</span>
                     <span className="type-body-sm">
                       {order.deliveryCharge === 0 ? 'Free' : formatMoney(order.deliveryCharge)}
                     </span>
                   </div>
+                  <p className="type-caption text-muted" style={{ marginTop: '-4px' }}>
+                    Delivery charges may vary based on your location.
+                  </p>
+                  {order.estimatedDeliveryDate || order.createdAt ? (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span className="type-body-sm text-secondary">Estimated Delivery</span>
+                      <span className="type-body-sm">
+                        {new Date(
+                          order.estimatedDeliveryDate ??
+                            new Date(new Date(order.createdAt).getTime() + 7 * 86400000).toISOString()
+                        ).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                  ) : null}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 'var(--space-2)' }}>
                     <strong className="type-h4">Total Amount</strong>
                     <strong className="type-h2" style={{ color: 'var(--color-secondary)' }}>

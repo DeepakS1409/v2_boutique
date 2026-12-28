@@ -127,9 +127,9 @@ export function AdminOrdersPage() {
   const selectedOrder = orders.find((o) => o.id === selectedOrderId) ?? null;
 
   const formatMoney = (amount: number) =>
-    new Intl.NumberFormat('en-US', {
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       maximumFractionDigits: 0,
     }).format(amount);
 
@@ -586,8 +586,25 @@ export function AdminOrdersPage() {
           </div>
 
           <p style={{ fontSize: '0.875rem' }}>
+            <strong>Subtotal:</strong> {formatMoney(selectedOrder.subtotal)} ·{' '}
+            <strong>Delivery:</strong> {formatMoney(selectedOrder.deliveryCharge)} ·{' '}
             <strong>Total:</strong> {formatMoney(selectedOrder.totalAmount)}
           </p>
+          {selectedOrder.estimatedDeliveryDate || selectedOrder.createdAt ? (
+            <p style={{ fontSize: '0.875rem' }}>
+              <strong>Estimated Delivery:</strong>{' '}
+              {new Date(
+                selectedOrder.estimatedDeliveryDate ??
+                  new Date(
+                    new Date(selectedOrder.createdAt as string).getTime() + 7 * 86400000
+                  ).toISOString()
+              ).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </p>
+          ) : null}
         </div>
       )}
 

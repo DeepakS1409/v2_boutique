@@ -33,9 +33,9 @@ export function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const formattedSubtotal = new Intl.NumberFormat('en-US', {
+  const formattedSubtotal = new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     maximumFractionDigits: 0,
   }).format(subtotal);
 
@@ -108,9 +108,9 @@ export function CartDrawer() {
             </div>
           ) : (
             items.map((item) => {
-              const itemTotal = new Intl.NumberFormat('en-US', {
+              const itemTotal = new Intl.NumberFormat('en-IN', {
                 style: 'currency',
-                currency: 'USD',
+                currency: 'INR',
                 maximumFractionDigits: 0,
               }).format(item.price * item.quantity);
 

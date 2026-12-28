@@ -1,5 +1,5 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { ChevronDown, Eye, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ChevronDown, Eye, Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import { AdminImageLightbox, type LightboxImageItem } from '@/components/admin/AdminImageLightbox';
 import { Badge, Button, Input, OrderItemThumb } from '@/components/ui';
 import { useAdmin } from '@/context/AdminContext';
@@ -42,11 +42,7 @@ const EMPTY_FORM: ProductFormState = {
   stock: '0',
   primaryColour: 'Sand',
   primaryColourHex: '#D8CBB8',
-  sizeStocks: [
-    { size: 'S', stock: 5, available: true },
-    { size: 'M', stock: 10, available: true },
-    { size: 'L', stock: 8, available: true },
-  ],
+  sizeStocks: [],
   status: 'active',
   photo1: '',
   photo2: '',
@@ -68,7 +64,11 @@ function readImageAsDataUrl(file: File): Promise<string> {
 }
 
 export function AdminProductsPage() {
-  const { products, categories, addProduct, updateProduct, deleteProduct } = useAdmin();
+  const { products, productsLoading, categories, refreshProducts, addProduct, updateProduct, deleteProduct } = useAdmin();
+
+  useEffect(() => {
+    void refreshProducts();
+  }, [refreshProducts]);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft'>('all');
@@ -80,6 +80,7 @@ export function AdminProductsPage() {
   const [sizeDropdownOpen, setSizeDropdownOpen] = useState(false);
   const [customSizeInput, setCustomSizeInput] = useState('');
   const [removedSizeNotice, setRemovedSizeNotice] = useState<AdminSizeStockEntry | null>(null);
+  const [preservedSizeMap, setPreservedSizeMap] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -99,9 +100,9 @@ export function AdminProductsPage() {
   });
 
   const formatMoney = (amount: number) =>
-    new Intl.NumberFormat('en-US', {
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       maximumFractionDigits: 0,
     }).format(amount);
 
@@ -119,6 +120,7 @@ export function AdminProductsPage() {
     setSizeDropdownOpen(false);
     setCustomSizeInput('');
     setRemovedSizeNotice(null);
+    setPreservedSizeMap({});
     setError('');
     setSuccess('');
     setShowForm(true);
@@ -139,6 +141,20 @@ export function AdminProductsPage() {
             available: false,
           }));
 
+    const nextPreserved: Record<string, number> = {};
+    for (const entry of initialSizeStocks) {
+      if (entry.stock > 0) {
+        nextPreserved[entry.size.toLowerCase()] = entry.stock;
+      }
+    }
+    if (Array.isArray(p.preservedSizes)) {
+      for (const entry of p.preservedSizes) {
+        if (entry && entry.size && entry.stock > 0) {
+          nextPreserved[entry.size.toLowerCase()] = entry.stock;
+        }
+      }
+    }
+
     setForm({
       name: p.name,
       category: p.category,
@@ -156,6 +172,7 @@ export function AdminProductsPage() {
     setSizeDropdownOpen(false);
     setCustomSizeInput('');
     setRemovedSizeNotice(null);
+    setPreservedSizeMap(nextPreserved);
     setError('');
     setSuccess('');
     setShowForm(true);
@@ -183,6 +200,10 @@ export function AdminProductsPage() {
     if (existing) {
       if (existing.stock > 0) {
         setRemovedSizeNotice(existing);
+        setPreservedSizeMap((prev) => ({
+          ...prev,
+          [trimmed.toLowerCase()]: existing.stock,
+        }));
       }
       setForm((prev) => ({
         ...prev,
@@ -191,6 +212,8 @@ export function AdminProductsPage() {
         ),
       }));
     } else {
+      const restoredStock = preservedSizeMap[trimmed.toLowerCase()];
+      const nextStock = restoredStock !== undefined ? restoredStock : 1;
       setRemovedSizeNotice((prev) =>
         prev && prev.size.toLowerCase() === trimmed.toLowerCase() ? null : prev
       );
@@ -198,7 +221,7 @@ export function AdminProductsPage() {
         ...prev,
         sizeStocks: [
           ...prev.sizeStocks,
-          { size: trimmed, stock: 0, available: false },
+          { size: trimmed, stock: nextStock, available: nextStock > 0 },
         ],
       }));
     }
@@ -214,10 +237,15 @@ export function AdminProductsPage() {
       setError(`Size "${trimmed}" is already selected.`);
       return;
     }
+    const restoredStock = preservedSizeMap[trimmed.toLowerCase()];
+    const nextStock = restoredStock !== undefined ? restoredStock : 1;
     setError('');
     setForm((prev) => ({
       ...prev,
-      sizeStocks: [...prev.sizeStocks, { size: trimmed, stock: 0, available: false }],
+      sizeStocks: [
+        ...prev.sizeStocks,
+        { size: trimmed, stock: nextStock, available: nextStock > 0 },
+      ],
     }));
     setCustomSizeInput('');
   };
@@ -344,9 +372,20 @@ export function AdminProductsPage() {
           </select>
         </div>
 
-        <Button variant="primary" size="md" leftIcon={<Plus size={15} />} onClick={openAdd}>
-          Add Product
-        </Button>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+          <Button
+            variant="outline"
+            size="md"
+            leftIcon={<RefreshCw size={14} />}
+            disabled={productsLoading}
+            onClick={() => void refreshProducts()}
+          >
+            {productsLoading ? 'Syncing...' : 'Refresh'}
+          </Button>
+          <Button variant="primary" size="md" leftIcon={<Plus size={15} />} onClick={openAdd}>
+            Add Product
+          </Button>
+        </div>
       </div>
 
       {success && (

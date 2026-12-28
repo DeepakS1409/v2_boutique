@@ -22,6 +22,7 @@ class Order extends Model
         'payment_method',
         'payment_status',
         'order_status',
+        'estimated_delivery_date',
         'idempotency_key',
     ];
 
@@ -33,6 +34,7 @@ class Order extends Model
             'delivery_charge' => 'float',
             'discount' => 'float',
             'total_amount' => 'float',
+            'estimated_delivery_date' => 'datetime',
         ];
     }
 

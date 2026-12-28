@@ -117,9 +117,14 @@ class OrderPlacementService
             ];
         }
 
-        $deliveryCharge = $subtotal >= 1500 ? 0.0 : 25.0;
+        $deliveryCharge = $subtotal > 0 ? (float) config('store.delivery_charge', 55.0) : 0.0;
         $totalAmount = $subtotal + $deliveryCharge;
-        $orderNumber = 'V2-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+        $placedAt = now();
+        $estimatedDeliveryDate = $placedAt
+            ->copy()
+            ->addDays((int) config('store.estimated_delivery_days', 7))
+            ->startOfDay();
+        $orderNumber = 'V2-'.$placedAt->format('Ymd').'-'.strtoupper(Str::random(6));
 
         $order = Order::create([
             'order_number' => $orderNumber,
@@ -134,6 +139,7 @@ class OrderPlacementService
                 ? 'pending'
                 : ($paymentMethod === 'cod' ? 'cod_pending' : 'paid'),
             'order_status' => 'new',
+            'estimated_delivery_date' => $estimatedDeliveryDate,
             'idempotency_key' => $idempotencyKey,
         ]);
 

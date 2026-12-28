@@ -117,7 +117,7 @@ function mapApiProduct(row: ApiProductResource): ProductItem {
       row.discount_percent !== null && row.discount_percent !== undefined
         ? Number(row.discount_percent)
         : undefined,
-    currency: row.currency ?? 'USD',
+    currency: row.currency ?? 'INR',
     images: [img1, img2],
     image: img1,
     secondaryImage: img2,

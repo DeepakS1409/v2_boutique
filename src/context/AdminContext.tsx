@@ -21,6 +21,7 @@ import {
   type AdminSizeStockEntry,
 } from '@/data/adminSampleData';
 import { invalidateProductsCache } from '@/hooks/useProducts';
+import { isApiConfigured } from '@/lib/apiClient';
 import {
   canUseAdminProductApi,
   createAdminProduct,
@@ -111,7 +112,9 @@ const INITIAL_PRODUCTS: AdminProductRecord[] = ALL_PRODUCTS.map((p) => {
 });
 
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<AdminProductRecord[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<AdminProductRecord[]>(
+    isApiConfigured ? [] : INITIAL_PRODUCTS
+  );
   const [productsLoading, setProductsLoading] = useState<boolean>(false);
   const [categories, setCategories] = useState<AdminCategoryRecord[]>(
     SAMPLE_ADMIN_CATEGORIES
@@ -146,6 +149,18 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     fetchStoreSettings(true)
       .then((loaded) => setSettings(loaded))
       .catch(() => {});
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshProducts();
+      }
+    };
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+    };
   }, [refreshProducts]);
 
   const addProduct = useCallback(async (input: AdminProductPayload): Promise<AdminProductRecord> => {

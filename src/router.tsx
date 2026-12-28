@@ -101,6 +101,11 @@ const AdminOrdersPage = lazyWithRetry(() =>
     default: m.AdminOrdersPage,
   }))
 );
+const AdminShippingLabelsPage = lazyWithRetry(() =>
+  import('@/pages/admin/AdminShippingLabelsPage').then((m) => ({
+    default: m.AdminShippingLabelsPage,
+  }))
+);
 const AdminCustomersPage = lazyWithRetry(() =>
   import('@/pages/admin/AdminCustomersPage').then((m) => ({
     default: m.AdminCustomersPage,
@@ -279,6 +284,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <AdminOrdersPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'shipping-labels',
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <AdminShippingLabelsPage />
           </Suspense>
         ),
       },

@@ -43,7 +43,7 @@ export async function createAdminProduct(
   return apiRequest<AdminProductRecord>('/admin/products', {
     method: 'POST',
     auth: true,
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -54,7 +54,7 @@ export async function updateAdminProduct(
   return apiRequest<AdminProductRecord>(`/admin/products/${id}`, {
     method: 'PUT',
     auth: true,
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -65,7 +65,7 @@ export async function updateAdminProductStock(
   return apiRequest<AdminProductRecord>(`/admin/products/${id}/stock`, {
     method: 'PATCH',
     auth: true,
-    body: JSON.stringify(payload),
+    body: payload,
   });
 }
 
@@ -73,5 +73,37 @@ export async function deleteAdminProduct(id: string): Promise<void> {
   await apiRequest<null>(`/admin/products/${id}`, {
     method: 'DELETE',
     auth: true,
+  });
+}
+
+export interface AdminVisualSearchMatch {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  sellingPrice: number;
+  stock: number;
+  status: 'active' | 'draft';
+  availabilityStatus: string;
+  secondImage: string;
+  similarityPercent: number;
+  sizeStocks: AdminSizeStockEntry[];
+}
+
+export interface AdminVisualSearchResult {
+  matches: AdminVisualSearchMatch[];
+  comparedCount: number;
+  thresholdPercent: number;
+}
+
+export async function visualSearchInventory(
+  file: File
+): Promise<AdminVisualSearchResult> {
+  const formData = new FormData();
+  formData.append('image', file);
+  return apiRequest<AdminVisualSearchResult>('/admin/inventory/visual-search', {
+    method: 'POST',
+    auth: true,
+    body: formData,
   });
 }

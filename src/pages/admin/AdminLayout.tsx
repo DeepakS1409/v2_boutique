@@ -16,6 +16,7 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  Tag,
   Users,
   X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ const ADMIN_LINKS = [
   { label: 'Products', to: '/admin/products', icon: ShoppingBag },
   { label: 'Categories', to: '/admin/categories', icon: FolderTree },
   { label: 'Orders', to: '/admin/orders', icon: Package },
+  { label: 'Shipping Labels', to: '/admin/shipping-labels', icon: Tag },
   { label: 'Customers', to: '/admin/customers', icon: Users },
   { label: 'Inventory', to: '/admin/inventory', icon: Boxes },
   { label: 'Payments', to: '/admin/payments', icon: CreditCard },

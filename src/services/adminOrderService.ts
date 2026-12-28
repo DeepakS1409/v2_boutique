@@ -45,6 +45,7 @@ export interface AdminOrderDto {
   paymentMethod: string;
   paymentStatus: string;
   orderStatus: AdminWorkflowStatus;
+  estimatedDeliveryDate?: string | null;
   createdAt: string | null;
 }
 

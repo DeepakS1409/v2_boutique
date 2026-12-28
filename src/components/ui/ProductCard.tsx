@@ -17,9 +17,9 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const wishlisted = isWishlisted(product.id);
 
   const formatMoney = (amount: number) =>
-    new Intl.NumberFormat('en-US', {
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: product.currency ?? 'USD',
+      currency: product.currency ?? 'INR',
       maximumFractionDigits: 0,
     }).format(amount);
 

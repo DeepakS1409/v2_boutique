@@ -69,11 +69,11 @@ export function Header() {
       <header className="v2-header">
         <div className="v2-announcement" role="region" aria-label="Boutique announcement">
           <p className="v2-announcement__text">
-            Complimentary Delivery on Orders Over $1,500 · Autumn / Winter Atelier
+            V2 BOUTIQUE · Standard Delivery ₹55 · 7-Day Estimated Delivery
           </p>
         </div>
         <Container className="v2-header__inner">
-          <div style={{ display: 'flex', alignItems: 'center' }}>
+          <div className="v2-header__left">
             <button
               type="button"
               className="v2-header__menu-btn"
@@ -117,7 +117,12 @@ export function Header() {
               <span className="v2-header__action-label type-overline">Search</span>
             </Link>
             <Link to="/wishlist" className="v2-header__icon-btn" aria-label={`Wishlist with ${wishlistCount} items`}>
-              <Heart size={18} strokeWidth={1.5} />
+              <span className="v2-header__icon-wrap">
+                <Heart size={18} strokeWidth={1.5} />
+                {wishlistCount > 0 ? (
+                  <span className="v2-header__badge">{wishlistCount}</span>
+                ) : null}
+              </span>
               <span className="v2-header__action-label type-overline">
                 Wishlist ({wishlistCount})
               </span>
@@ -146,7 +151,7 @@ export function Header() {
                 </Link>
                 <button
                   type="button"
-                  className="v2-header__icon-btn"
+                  className="v2-header__icon-btn v2-header__logout-btn"
                   aria-label="Logout"
                   onClick={() => void handleCustomerLogout()}
                 >
@@ -166,7 +171,7 @@ export function Header() {
                 </Link>
                 <Link
                   to="/register"
-                  className="v2-header__icon-btn"
+                  className="v2-header__icon-btn v2-header__signup-link"
                   aria-label="Sign Up"
                 >
                   <span className="v2-header__action-label type-overline">Sign Up</span>
@@ -187,7 +192,12 @@ export function Header() {
                 openCart();
               }}
             >
-              <ShoppingBag size={18} strokeWidth={1.5} />
+              <span className="v2-header__icon-wrap">
+                <ShoppingBag size={18} strokeWidth={1.5} />
+                {totalItems > 0 ? (
+                  <span className="v2-header__badge">{totalItems}</span>
+                ) : null}
+              </span>
               <span className="v2-header__action-label type-overline">
                 Cart ({totalItems})
               </span>

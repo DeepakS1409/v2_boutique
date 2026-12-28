@@ -46,6 +46,7 @@ export interface CustomerOrder {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  estimatedDeliveryDate?: string | null;
   createdAt: string;
   items: OrderItemRecord[];
 }

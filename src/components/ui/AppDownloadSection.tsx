@@ -41,8 +41,12 @@ export function AppDownloadSection() {
             </p>
 
             <div className="v2-app-download__identity">
-              <div className="v2-app-download__icon" aria-hidden="true">
-                <span>V2</span>
+              <div className="v2-app-download__icon">
+                <img
+                  src="/icon-192.png"
+                  alt="V2 BOUTIQUE app icon"
+                  className="v2-app-download__icon-img"
+                />
               </div>
               <div>
                 <div className="v2-app-download__name">{appName}</div>

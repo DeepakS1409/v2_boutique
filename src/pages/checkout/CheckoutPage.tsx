@@ -17,6 +17,12 @@ import {
 } from '@/services/orderService';
 import { clearBuyNowItem, readBuyNowItem } from '@/utils/buyNowStorage';
 import { buildWhatsAppOrderUrl } from '@/utils/whatsappOrder';
+import {
+  addCalendarDays,
+  ESTIMATED_DELIVERY_DAYS,
+  formatEstimatedDeliveryDate,
+  STANDARD_DELIVERY_CHARGE_INR,
+} from '@/utils/deliveryDate';
 import './CheckoutPage.css';
 import '../auth/AuthPage.css';
 
@@ -67,13 +73,20 @@ export function CheckoutPage() {
     [user?.id]
   );
 
-  const deliveryCharge = subtotal >= 1500 ? 0 : 25;
+  const deliveryCharge = subtotal > 0 ? STANDARD_DELIVERY_CHARGE_INR : 0;
   const finalTotal = subtotal + deliveryCharge;
+  const estimatedDeliveryLabel = useMemo(
+    () =>
+      formatEstimatedDeliveryDate(
+        addCalendarDays(new Date(), ESTIMATED_DELIVERY_DAYS)
+      ),
+    []
+  );
 
   const formatMoney = (amount: number) =>
-    new Intl.NumberFormat('en-US', {
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       maximumFractionDigits: 0,
     }).format(amount);
 
@@ -554,21 +567,28 @@ export function CheckoutPage() {
               <span className="type-body-sm">{formatMoney(subtotal)}</span>
             </div>
             <div className="v2-checkout-summary__row">
-              <span className="type-body-sm text-secondary">Delivery</span>
-              <span className="type-body-sm" style={{ color: deliveryCharge === 0 ? 'var(--color-success)' : undefined }}>
-                {deliveryCharge === 0 ? 'Free' : formatMoney(deliveryCharge)}
+              <span className="type-body-sm text-secondary">Delivery Charge</span>
+              <span className="type-body-sm">
+                {formatMoney(deliveryCharge)}
               </span>
+            </div>
+            <p className="type-caption text-muted" style={{ marginTop: '-4px' }}>
+              Delivery charges may vary based on your location.
+            </p>
+            <div className="v2-checkout-summary__row">
+              <span className="type-body-sm text-secondary">Estimated Delivery</span>
+              <span className="type-body-sm">{estimatedDeliveryLabel}</span>
             </div>
             <Divider />
             <div className="v2-checkout-summary__row">
-              <strong className="type-h4">Total Payable</strong>
+              <strong className="type-h4">Final Total</strong>
               <strong className="type-h2" style={{ color: 'var(--color-secondary)' }}>
                 {formatMoney(finalTotal)}
               </strong>
             </div>
             <p className="type-caption text-muted">
               <Check size={12} style={{ display: 'inline', marginRight: '4px' }} />
-              Free delivery on orders of $1,500 or more. No hidden fees.
+              Standard delivery charge {formatMoney(STANDARD_DELIVERY_CHARGE_INR)}. Estimated delivery in {ESTIMATED_DELIVERY_DAYS} days.
             </p>
           </aside>
         </div>

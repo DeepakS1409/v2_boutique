@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\AdminCustomerController;
 use App\Http\Controllers\Api\V1\AdminDashboardController;
 use App\Http\Controllers\Api\V1\AdminOrderController;
 use App\Http\Controllers\Api\V1\AdminProductController;
+use App\Http\Controllers\Api\V1\AdminShippingLabelController;
+use App\Http\Controllers\Api\V1\AdminVisualSearchController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -62,6 +64,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/store-settings', [StoreSettingsController::class, 'update']);
             Route::get('/dashboard', [AdminDashboardController::class, 'summary']);
             Route::get('/products', [AdminProductController::class, 'index']);
+            Route::post('/inventory/visual-search', [AdminVisualSearchController::class, 'search']);
             Route::post('/products', [AdminProductController::class, 'store']);
             Route::put('/products/{id}', [AdminProductController::class, 'update']);
             Route::patch('/products/{id}/stock', [AdminProductController::class, 'updateStock']);
@@ -75,6 +78,11 @@ Route::prefix('v1')->group(function () {
             Route::post('/orders', [AdminOrderController::class, 'storeDirect']);
             Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
             Route::patch('/orders/{id}/payment-status', [AdminOrderController::class, 'markPaid']);
+            Route::get('/shipping-labels', [AdminShippingLabelController::class, 'index']);
+            Route::get('/shipping-labels/scan/{code}', [AdminShippingLabelController::class, 'scan']);
+            Route::get('/shipping-labels/{orderId}', [AdminShippingLabelController::class, 'show']);
+            Route::post('/shipping-labels/{orderId}/generate', [AdminShippingLabelController::class, 'generate']);
+            Route::get('/shipping-labels/{orderId}/pdf', [AdminShippingLabelController::class, 'pdf']);
         });
     });
 

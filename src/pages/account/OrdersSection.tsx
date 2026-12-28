@@ -65,9 +65,9 @@ export function OrdersSection() {
   }, []);
 
   const formatMoney = (amount: number) =>
-    new Intl.NumberFormat('en-US', {
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       maximumFractionDigits: 0,
     }).format(amount);
 
@@ -147,7 +147,17 @@ export function OrdersSection() {
                   <div>
                     <strong className="type-h4">{order.orderNumber}</strong>
                     <p className="type-caption text-muted">
-                      Placed on {new Date(order.createdAt).toLocaleDateString()}
+                      Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {' · '}
+                      Est. Delivery:{' '}
+                      {new Date(
+                        order.estimatedDeliveryDate ??
+                          new Date(new Date(order.createdAt).getTime() + 7 * 86400000).toISOString()
+                      ).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
