@@ -93,7 +93,7 @@ class ProductResource extends JsonResource
             'selling_price' => $sellingPrice,
             'original_price' => $originalPrice,
             'discount_percent' => $discountPercent,
-            'currency' => 'USD',
+            'currency' => 'INR',
             'stock_quantity' => $this->stock_quantity,
             'in_stock' => $inStock,
             'stock_label' => $stockLabel,

@@ -25,9 +25,9 @@ export const DEFAULT_CATALOGUE_FILTERS: CatalogueFilterState = {
 
 export const PRICE_RANGE_OPTIONS: { id: PriceRangeId; label: string }[] = [
   { id: 'all', label: 'All Prices' },
-  { id: 'under-1000', label: 'Under $1,000' },
-  { id: '1000-1800', label: '$1,000 – $1,800' },
-  { id: 'over-1800', label: 'Over $1,800' },
+  { id: 'under-1000', label: 'Under ₹1,000' },
+  { id: '1000-1800', label: '₹1,000 – ₹1,800' },
+  { id: 'over-1800', label: 'Over ₹1,800' },
 ];
 
 export const SORT_OPTIONS: { id: SortOptionId; label: string }[] = [
