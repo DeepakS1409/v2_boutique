@@ -141,7 +141,14 @@ export async function downloadShippingLabelPdf(
   );
 
   if (!response.ok) {
-    throw new Error(`Unable to download PDF (${response.status}).`);
+    let message = `Unable to download PDF (${response.status}).`;
+    try {
+      const json = (await response.json()) as { message?: string };
+      if (json?.message) message = json.message;
+    } catch {
+      // keep default status message
+    }
+    throw new Error(message);
   }
 
   const blob = await response.blob();

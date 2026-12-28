@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
@@ -75,8 +77,8 @@ class BarcodeSvgService
     public function generateQrDataUri(string $payload): string
     {
         $options = new QROptions([
-            'outputType' => QRCode::OUTPUT_MARKUP_SVG,
-            'eccLevel' => QRCode::ECC_M,
+            'outputType' => QRMarkupSVG::class,
+            'eccLevel' => EccLevel::M,
             'svgViewBoxSize' => 100,
             'addQuietzone' => true,
             'quietzoneSize' => 2,

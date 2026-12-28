@@ -317,6 +317,8 @@ HTML;
         $options = new Options();
         $options->set('isRemoteEnabled', false);
         $options->set('defaultFont', 'DejaVu Sans');
+        $options->set('tempDir', sys_get_temp_dir());
+        $options->set('fontCache', storage_path('framework/cache'));
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($this->renderLabelHtml($data), 'UTF-8');

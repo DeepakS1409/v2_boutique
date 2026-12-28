@@ -155,8 +155,18 @@ class AdminShippingLabelController extends Controller
             );
         }
 
-        $data = $service->buildLabelData($order, $label);
-        $pdfBinary = $service->renderLabelPdf($data);
+        try {
+            $data = $service->buildLabelData($order, $label);
+            $pdfBinary = $service->renderLabelPdf($data);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to generate shipping label PDF. Please try again.',
+            ], 500);
+        }
+
         $filename = 'V2-Label-'.$order->order_number.'.pdf';
 
         return response($pdfBinary, 200, [
