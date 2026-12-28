@@ -10,7 +10,7 @@ export interface MobileAppReleaseConfig {
 }
 
 const DEFAULT_ANDROID_APK_URL =
-  'https://expo.dev/artifacts/eas/P5QeyLu8yjnxwhV81XLN-1nj3FChbzP221HMY1skClY.apk';
+  'https://expo.dev/artifacts/eas/vCMw98daWD-OmgD22rgYS6eF769Jb806FbLNdjYOAG0.apk';
 
 const configuredUrl = (
   import.meta.env.VITE_ANDROID_APK_URL as string | undefined
@@ -25,13 +25,13 @@ export const MOBILE_APP_RELEASE: MobileAppReleaseConfig = {
   appName: 'V2 BOUTIQUE',
   packageName: 'com.v2boutique.app',
   platform: 'Android (Standalone APK)',
-  version: '1.0.0',
-  buildNumber: 3,
-  releaseDate: '2026-12-27',
+  version: '1.0.2',
+  buildNumber: 5,
+  releaseDate: '2026-12-28',
   apkUrl: resolvedApkUrl,
   changelog: [
-    'Initial V2 BOUTIQUE Android release connected to live catalogue & inventory.',
-    'Shared customer account, Cart, Wishlist, and Saved Addresses sync with the website.',
-    'Added Cart Checkout, Buy Now Checkout, WhatsApp order handoff, and Order Tracking.',
+    'Full Admin Mode with slide-out navigation drawer, product gallery upload, and order management.',
+    'AI Visual Inventory Search, Shipping Labels with barcode/QR scanning & PDF export.',
+    'Updated ₹ currency formatting, ₹55 standard delivery charge, and 7-day estimated delivery date.',
   ],
 };
