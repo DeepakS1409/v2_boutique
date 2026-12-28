@@ -115,11 +115,31 @@ export async function fetchShippingLabelDetail(
   );
 }
 
+function extractScanCode(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      const qp =
+        parsed.searchParams.get('scan') || parsed.searchParams.get('code');
+      if (qp?.trim()) return qp.trim();
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      const last = parts[parts.length - 1];
+      if (last) return decodeURIComponent(last).trim();
+    } catch {
+      // Fallback to raw trimmed string
+    }
+  }
+  return trimmed;
+}
+
 export async function scanShippingLabelCode(
   code: string
 ): Promise<ShippingLabelDetailResponse> {
+  const cleanCode = extractScanCode(code);
   return apiRequest<ShippingLabelDetailResponse>(
-    `/admin/shipping-labels/scan/${encodeURIComponent(code.trim())}`,
+    `/admin/shipping-labels/scan/${encodeURIComponent(cleanCode)}`,
     {
       method: 'GET',
       auth: true,

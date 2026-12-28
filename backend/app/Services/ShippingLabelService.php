@@ -54,7 +54,7 @@ class ShippingLabelService
 
         $labelCode = $this->resolveOrCreateLabelCode($order, $label);
         $invoiceNumber = $label?->invoice_number ?: 'INV-'.strtoupper((string) $order->order_number);
-        $qrPayload = 'https://v2-boutique.vercel.app/admin/shipping-labels?scan='.urlencode($labelCode);
+        $qrPayload = 'https://v2-boutique.vercel.app/track/'.urlencode($labelCode);
 
         $barcodeSvg = $this->barcodeSvg->generateCode128Svg($labelCode, 44);
         $barcodeDataUri = 'data:image/svg+xml;base64,'.base64_encode($barcodeSvg);

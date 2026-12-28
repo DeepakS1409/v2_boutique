@@ -30,6 +30,9 @@ const DesignSystemPage = lazyWithRetry(() =>
 const NotFoundPage = lazyWithRetry(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
+const TrackOrderPage = lazyWithRetry(() =>
+  import('@/pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage }))
+);
 
 const LoginPage = lazyWithRetry(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
@@ -203,6 +206,22 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <OrderConfirmationPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'track',
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <TrackOrderPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'track/:code',
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <TrackOrderPage />
           </Suspense>
         ),
       },

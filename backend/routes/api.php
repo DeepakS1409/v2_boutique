@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StoreSettingsController;
+use App\Http\Controllers\Api\V1\TrackOrderController;
 use App\Http\Controllers\Api\V1\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,8 +29,9 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
-    // Public Catalogue Endpoints (Phase M2)
+    // Public Catalogue & Order Tracking Endpoints
     Route::get('/store-settings', [StoreSettingsController::class, 'show']);
+    Route::get('/track/{code}', [TrackOrderController::class, 'show']);
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/products/featured', [ProductController::class, 'featured']);
     Route::get('/products/search', [ProductController::class, 'search']);
