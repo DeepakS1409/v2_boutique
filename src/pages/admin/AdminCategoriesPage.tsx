@@ -14,6 +14,7 @@ export function AdminCategoriesPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<'active' | 'archived'>('active');
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<{
     title: string;
@@ -39,7 +40,7 @@ export function AdminCategoriesPage() {
     setShowForm(true);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError('Please enter a category name.');
@@ -52,26 +53,39 @@ export function AdminCategoriesPage() {
       status,
     };
 
-    if (editingId) {
-      updateCategory(editingId, payload);
-    } else {
-      addCategory(payload);
+    setSaving(true);
+    setError('');
+    try {
+      if (editingId) {
+        await updateCategory(editingId, payload);
+      } else {
+        await addCategory(payload);
+      }
+      setShowForm(false);
+      setEditingId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save category.');
+    } finally {
+      setSaving(false);
     }
-
-    setShowForm(false);
-    setEditingId(null);
   };
 
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)' }}>
         <p className="type-body-sm text-secondary">
-          Manage storefront categories (local sample state).
+          Manage storefront categories synced with MongoDB.
         </p>
         <Button variant="primary" size="md" leftIcon={<Plus size={15} />} onClick={startAdd}>
           Add Category
         </Button>
       </div>
+
+      {error && !showForm ? (
+        <div className="v2-admin-alert v2-admin-alert--error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       {showForm && (
         <form onSubmit={handleSubmit} className="v2-admin-card" noValidate>
@@ -183,9 +197,25 @@ export function AdminCategoriesPage() {
                         <Button
                           variant="primary"
                           size="sm"
+                          disabled={saving}
                           onClick={() => {
-                            deleteCategory(cat.id);
-                            setConfirmDeleteId(null);
+                            void (async () => {
+                              setSaving(true);
+                              setError('');
+                              try {
+                                await deleteCategory(cat.id);
+                                setConfirmDeleteId(null);
+                              } catch (err) {
+                                setError(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Unable to delete category.'
+                                );
+                                setConfirmDeleteId(null);
+                              } finally {
+                                setSaving(false);
+                              }
+                            })();
                           }}
                         >
                           Confirm

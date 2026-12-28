@@ -37,6 +37,34 @@ export async function fetchAdminCategories(): Promise<AdminCategoryRecord[]> {
   });
 }
 
+export async function createAdminCategory(
+  payload: Omit<AdminCategoryRecord, 'id' | 'slug'>
+): Promise<AdminCategoryRecord> {
+  return apiRequest<AdminCategoryRecord>('/admin/categories', {
+    method: 'POST',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function updateAdminCategory(
+  id: string,
+  payload: Omit<AdminCategoryRecord, 'id' | 'slug'>
+): Promise<AdminCategoryRecord> {
+  return apiRequest<AdminCategoryRecord>(`/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function deleteAdminCategory(id: string): Promise<void> {
+  await apiRequest<null>(`/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    auth: true,
+  });
+}
+
 export async function createAdminProduct(
   payload: AdminProductPayload
 ): Promise<AdminProductRecord> {

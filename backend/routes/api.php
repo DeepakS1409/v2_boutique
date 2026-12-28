@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AdminAuthController;
+use App\Http\Controllers\Api\V1\AdminCategoryController;
 use App\Http\Controllers\Api\V1\AdminCustomerController;
 use App\Http\Controllers\Api\V1\AdminDashboardController;
 use App\Http\Controllers\Api\V1\AdminOrderController;
@@ -70,6 +71,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('/products/{id}/stock', [AdminProductController::class, 'updateStock']);
             Route::delete('/products/{id}', [AdminProductController::class, 'destroy']);
             Route::get('/categories', [AdminProductController::class, 'categories']);
+            Route::post('/categories', [AdminCategoryController::class, 'store']);
+            Route::put('/categories/{id}', [AdminCategoryController::class, 'update']);
+            Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy']);
             Route::get('/customers', [AdminCustomerController::class, 'index']);
             Route::get('/customers/{id}', [AdminCustomerController::class, 'show']);
             Route::delete('/customers/{id}', [AdminCustomerController::class, 'destroy']);

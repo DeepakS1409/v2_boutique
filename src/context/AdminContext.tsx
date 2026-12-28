@@ -19,10 +19,13 @@ import {
 import { invalidateProductsCache } from '@/hooks/useProducts';
 import {
   canUseAdminProductApi,
+  createAdminCategory,
   createAdminProduct,
+  deleteAdminCategory,
   deleteAdminProduct,
   fetchAdminCategories,
   fetchAdminProducts,
+  updateAdminCategory,
   updateAdminProduct,
   updateAdminProductStock,
   type AdminProductPayload,
@@ -48,9 +51,9 @@ interface AdminContextValue {
     id: string,
     nextStockOrSizes: number | AdminSizeStockEntry[]
   ) => Promise<void>;
-  addCategory: (cat: Omit<AdminCategoryRecord, 'id' | 'slug'>) => void;
-  updateCategory: (id: string, cat: Omit<AdminCategoryRecord, 'id' | 'slug'>) => void;
-  deleteCategory: (id: string) => void;
+  addCategory: (cat: Omit<AdminCategoryRecord, 'id' | 'slug'>) => Promise<AdminCategoryRecord>;
+  updateCategory: (id: string, cat: Omit<AdminCategoryRecord, 'id' | 'slug'>) => Promise<AdminCategoryRecord>;
+  deleteCategory: (id: string) => Promise<void>;
   updateOrderStatus: (id: string, status: AdminOrderRecord['orderStatus']) => void;
   updateSettings: (next: AdminSettingsState) => Promise<AdminSettingsState>;
 }
@@ -84,7 +87,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (Array.isArray(remoteProducts)) {
         setProducts(remoteProducts);
       }
-      if (Array.isArray(remoteCategories) && remoteCategories.length > 0) {
+      if (Array.isArray(remoteCategories)) {
         setCategories(remoteCategories);
       }
     } catch {
@@ -236,20 +239,46 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const addCategory = (input: Omit<AdminCategoryRecord, 'id' | 'slug'>) => {
-    const id = `cat-${Date.now()}`;
-    setCategories((prev) => [...prev, { ...input, id, slug: toSlug(input.name) || id }]);
-  };
+  const addCategory = useCallback(
+    async (input: Omit<AdminCategoryRecord, 'id' | 'slug'>): Promise<AdminCategoryRecord> => {
+      if (canUseAdminProductApi()) {
+        const created = await createAdminCategory(input);
+        setCategories((prev) => [...prev, created]);
+        invalidateProductsCache();
+        return created;
+      }
+      const id = `cat-${Date.now()}`;
+      const local: AdminCategoryRecord = { ...input, id, slug: toSlug(input.name) || id };
+      setCategories((prev) => [...prev, local]);
+      return local;
+    },
+    []
+  );
 
-  const updateCategory = (id: string, input: Omit<AdminCategoryRecord, 'id' | 'slug'>) => {
-    setCategories((prev) =>
-      prev.map((c) => (c.id === id ? { ...input, id, slug: toSlug(input.name) || c.slug } : c))
-    );
-  };
+  const updateCategory = useCallback(
+    async (id: string, input: Omit<AdminCategoryRecord, 'id' | 'slug'>): Promise<AdminCategoryRecord> => {
+      if (canUseAdminProductApi()) {
+        const updated = await updateAdminCategory(id, input);
+        setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
+        invalidateProductsCache();
+        return updated;
+      }
+      const local: AdminCategoryRecord = { ...input, id, slug: toSlug(input.name) || id };
+      setCategories((prev) => prev.map((c) => (c.id === id ? local : c)));
+      return local;
+    },
+    []
+  );
 
-  const deleteCategory = (id: string) => {
+  const deleteCategory = useCallback(async (id: string): Promise<void> => {
+    if (canUseAdminProductApi()) {
+      await deleteAdminCategory(id);
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      invalidateProductsCache();
+      return;
+    }
     setCategories((prev) => prev.filter((c) => c.id !== id));
-  };
+  }, []);
 
   const updateOrderStatus = (id: string, orderStatus: AdminOrderRecord['orderStatus']) => {
     setOrders((prev) =>
