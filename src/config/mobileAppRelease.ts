@@ -10,7 +10,7 @@ export interface MobileAppReleaseConfig {
 }
 
 const DEFAULT_ANDROID_APK_URL =
-  'https://expo.dev/artifacts/eas/vCMw98daWD-OmgD22rgYS6eF769Jb806FbLNdjYOAG0.apk';
+  'https://expo.dev/artifacts/eas/gB4LfF1QB8eTxrdOIVVKtZXlVoPmMsGw7tdbQP7sXJ8.apk';
 
 const configuredUrl = (
   import.meta.env.VITE_ANDROID_APK_URL as string | undefined
