@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ALL_PRODUCTS } from '@/data/products';
 import {
   fetchStorefrontProducts,
-  isProductAvailableForCustomer,
   type DataSource,
 } from '@/services/productService';
 import type { ProductItem } from '@/types/product';
 
 let cachedProducts: ProductItem[] | null = null;
-let cachedSource: DataSource = 'local';
+let cachedSource: DataSource = 'api';
 
 export function invalidateProductsCache(): void {
   cachedProducts = null;
@@ -16,7 +14,7 @@ export function invalidateProductsCache(): void {
 
 export function useProducts() {
   const [products, setProducts] = useState<ProductItem[]>(
-    () => cachedProducts ?? ALL_PRODUCTS.filter(isProductAvailableForCustomer)
+    () => cachedProducts ?? []
   );
   const [source, setSource] = useState<DataSource>(cachedSource);
   const [loading, setLoading] = useState<boolean>(cachedProducts === null);

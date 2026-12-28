@@ -1,4 +1,3 @@
-import { ALL_PRODUCTS } from '@/data/products';
 import { apiRequest, isApiConfigured } from '@/lib/apiClient';
 import type {
   ProductColourOption,
@@ -171,12 +170,10 @@ export async function fetchStorefrontProducts(options?: {
   const pageSize = Math.max(1, options?.pageSize ?? 50);
 
   if (!isApiConfigured) {
-    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
-    const start = (page - 1) * pageSize;
     return {
-      products: available.slice(start, start + pageSize),
-      total: available.length,
-      source: 'local',
+      products: [],
+      total: 0,
+      source: 'api',
     };
   }
 
@@ -186,16 +183,6 @@ export async function fetchStorefrontProducts(options?: {
     >(`/products?page=${page}&per_page=${pageSize}`);
 
     const list = Array.isArray(raw) ? raw : raw?.products ?? [];
-    if (list.length === 0) {
-      const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
-      const start = (page - 1) * pageSize;
-      return {
-        products: available.slice(start, start + pageSize),
-        total: available.length,
-        source: 'local',
-      };
-    }
-
     const mapped = list.map(mapApiProduct).filter(isProductAvailableForCustomer);
     return {
       products: mapped,
@@ -203,12 +190,10 @@ export async function fetchStorefrontProducts(options?: {
       source: 'api',
     };
   } catch {
-    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
-    const start = (page - 1) * pageSize;
     return {
-      products: available.slice(start, start + pageSize),
-      total: available.length,
-      source: 'local',
+      products: [],
+      total: 0,
+      source: 'api',
     };
   }
 }
@@ -218,12 +203,7 @@ export async function fetchFeaturedProducts(limit = 4): Promise<{
   source: DataSource;
 }> {
   if (!isApiConfigured) {
-    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
-    const flagged = available.filter((p) => p.featured);
-    return {
-      products: (flagged.length > 0 ? flagged : available).slice(0, limit),
-      source: 'local',
-    };
+    return { products: [], source: 'api' };
   }
 
   try {
@@ -235,12 +215,7 @@ export async function fetchFeaturedProducts(limit = 4): Promise<{
       : [];
     return { products: list, source: 'api' };
   } catch {
-    const available = ALL_PRODUCTS.filter(isProductAvailableForCustomer);
-    const flagged = available.filter((p) => p.featured);
-    return {
-      products: (flagged.length > 0 ? flagged : available).slice(0, limit),
-      source: 'local',
-    };
+    return { products: [], source: 'api' };
   }
 }
 
@@ -249,34 +224,14 @@ export async function fetchActiveCategories(): Promise<{
   source: DataSource;
 }> {
   if (!isApiConfigured) {
-    const names = Array.from(new Set(ALL_PRODUCTS.map((p) => p.category)));
-    return {
-      categories: names.map((name, idx) => ({
-        id: `local-cat-${idx + 1}`,
-        name,
-        slug: name.toLowerCase().replace(/\s+/g, '-'),
-        description: null,
-        imageUrl: null,
-      })),
-      source: 'local',
-    };
+    return { categories: [], source: 'api' };
   }
 
   try {
     const categories = await apiRequest<StorefrontCategory[]>('/categories');
     return { categories: categories ?? [], source: 'api' };
   } catch {
-    const names = Array.from(new Set(ALL_PRODUCTS.map((p) => p.category)));
-    return {
-      categories: names.map((name, idx) => ({
-        id: `local-cat-${idx + 1}`,
-        name,
-        slug: name.toLowerCase().replace(/\s+/g, '-'),
-        description: null,
-        imageUrl: null,
-      })),
-      source: 'local',
-    };
+    return { categories: [], source: 'api' };
   }
 }
 
@@ -323,11 +278,7 @@ export async function fetchProductBySlug(slug: string): Promise<{
   source: DataSource;
 }> {
   if (!isApiConfigured) {
-    const found = ALL_PRODUCTS.find((p) => p.slug === slug) ?? null;
-    return {
-      product: found && isProductAvailableForCustomer(found) ? found : null,
-      source: 'local',
-    };
+    return { product: null, source: 'api' };
   }
 
   try {
@@ -340,11 +291,7 @@ export async function fetchProductBySlug(slug: string): Promise<{
       source: 'api',
     };
   } catch {
-    const found = ALL_PRODUCTS.find((p) => p.slug === slug) ?? null;
-    return {
-      product: found && isProductAvailableForCustomer(found) ? found : null,
-      source: 'local',
-    };
+    return { product: null, source: 'api' };
   }
 }
 
@@ -352,17 +299,7 @@ export async function fetchProductInventory(
   productIdOrSlug: string
 ): Promise<ProductInventorySummary | null> {
   if (!isApiConfigured) {
-    const local = ALL_PRODUCTS.find(
-      (p) => p.id === productIdOrSlug || p.slug === productIdOrSlug
-    );
-    if (!local) return null;
-    return {
-      productId: local.id,
-      stockQuantity: local.stockQuantity,
-      inStock: local.inStock,
-      variants: [],
-      source: 'local',
-    };
+    return null;
   }
 
   try {

@@ -7,12 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ALL_PRODUCTS } from '@/data/products';
 import {
   DEFAULT_ADMIN_SETTINGS,
-  SAMPLE_ADMIN_CATEGORIES,
-  SAMPLE_ADMIN_CUSTOMERS,
-  SAMPLE_ADMIN_ORDERS,
   type AdminCategoryRecord,
   type AdminCustomerRecord,
   type AdminOrderRecord,
@@ -21,7 +17,6 @@ import {
   type AdminSizeStockEntry,
 } from '@/data/adminSampleData';
 import { invalidateProductsCache } from '@/hooks/useProducts';
-import { isApiConfigured } from '@/lib/apiClient';
 import {
   canUseAdminProductApi,
   createAdminProduct,
@@ -70,57 +65,12 @@ function toSlug(value: string): string {
     .replace(/^-|-$/g, '');
 }
 
-const INITIAL_PRODUCTS: AdminProductRecord[] = ALL_PRODUCTS.map((p) => {
-  const primaryColour =
-    p.primaryColour ??
-    p.colours.find((c) => c.available)?.name ??
-    p.colours[0]?.name ??
-    'Sand';
-  const primaryColourHex =
-    p.primaryColourHex ??
-    p.colours.find((c) => c.available)?.hex ??
-    p.colours[0]?.hex ??
-    '#D8CBB8';
-  const activeSizes = p.sizes.filter((s) => s.available);
-  const sizeStocks: AdminSizeStockEntry[] = activeSizes.map((s, idx) => ({
-    size: s.label,
-    stock:
-      s.stockQuantity ??
-      (idx === 0
-        ? Math.max(0, p.stockQuantity - Math.floor(p.stockQuantity / activeSizes.length) * (activeSizes.length - 1))
-        : Math.floor(p.stockQuantity / activeSizes.length)),
-    available: (s.stockQuantity ?? p.stockQuantity) > 0,
-  }));
-
-  return {
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    category: p.category,
-    description: p.description,
-    sellingPrice: p.price,
-    originalPrice: p.originalPrice,
-    stock: p.stockQuantity,
-    primaryColour,
-    primaryColourHex,
-    sizes: sizeStocks.map((s) => s.size),
-    sizeStocks,
-    colours: [primaryColour],
-    status: 'active',
-    images: p.images,
-  };
-});
-
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<AdminProductRecord[]>(
-    isApiConfigured ? [] : INITIAL_PRODUCTS
-  );
+  const [products, setProducts] = useState<AdminProductRecord[]>([]);
   const [productsLoading, setProductsLoading] = useState<boolean>(false);
-  const [categories, setCategories] = useState<AdminCategoryRecord[]>(
-    SAMPLE_ADMIN_CATEGORIES
-  );
-  const [orders, setOrders] = useState<AdminOrderRecord[]>(SAMPLE_ADMIN_ORDERS);
-  const [customers] = useState<AdminCustomerRecord[]>(SAMPLE_ADMIN_CUSTOMERS);
+  const [categories, setCategories] = useState<AdminCategoryRecord[]>([]);
+  const [orders, setOrders] = useState<AdminOrderRecord[]>([]);
+  const [customers] = useState<AdminCustomerRecord[]>([]);
   const [settings, setSettings] = useState<AdminSettingsState>(DEFAULT_ADMIN_SETTINGS);
 
   const refreshProducts = useCallback(async () => {

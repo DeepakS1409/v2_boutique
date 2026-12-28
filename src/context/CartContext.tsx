@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { ALL_PRODUCTS } from '@/data/products';
 import { apiRequest, getAuthToken, isApiConfigured } from '@/lib/apiClient';
 
 export interface CartItem {
@@ -93,22 +92,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
         if (!active) return;
 
-        const dbItems: CartItem[] = (data ?? []).map((row) => {
-          const matched = ALL_PRODUCTS.find(
-            (p) => p.id === row.productId || p.slug === row.slug
-          );
-          return {
-            key: makeVariantKey(row.productId, row.size, row.colour),
-            productId: row.productId,
-            slug: row.slug,
-            name: row.name,
-            price: row.price ?? matched?.price ?? 0,
-            image: row.image || matched?.images[0] || '',
-            size: row.size,
-            colour: row.colour,
-            quantity: row.quantity,
-          };
-        });
+        const dbItems: CartItem[] = (data ?? []).map((row) => ({
+          key: makeVariantKey(row.productId, row.size, row.colour),
+          productId: row.productId,
+          slug: row.slug,
+          name: row.name,
+          price: row.price ?? 0,
+          image: row.image || '',
+          size: row.size,
+          colour: row.colour,
+          quantity: row.quantity,
+        }));
 
         setItems(dbItems);
       } catch {
