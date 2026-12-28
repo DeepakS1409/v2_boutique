@@ -138,6 +138,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <a href="/#app-download" className="v2-footer__link">
+                  Get Android App
+                </a>
+              </li>
+              <li>
                 <Link
                   to="/admin/login"
                   className="v2-footer__link"

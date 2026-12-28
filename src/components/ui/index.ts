@@ -1,3 +1,4 @@
+export { AppDownloadSection } from './AppDownloadSection';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeVariant } from './Badge';
 export { Button, getButtonClassName } from './Button';

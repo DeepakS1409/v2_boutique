@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import {
+  AppDownloadSection,
   Container,
   ProductCard,
   QuickViewModal,
@@ -311,6 +312,9 @@ export function HomePage() {
           </div>
         </Container>
       </Section>
+
+      {/* 8. Android App Download */}
+      <AppDownloadSection />
 
       <QuickViewModal
         product={quickViewProduct}
