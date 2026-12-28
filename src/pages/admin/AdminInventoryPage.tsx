@@ -53,6 +53,21 @@ export function AdminInventoryPage() {
   const handleSelectQueryFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const lowerName = file.name.toLowerCase();
+    const hasAllowedExt =
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg') ||
+      lowerName.endsWith('.png') ||
+      lowerName.endsWith('.webp');
+    if (!allowedTypes.includes(file.type.toLowerCase()) && !hasAllowedExt) {
+      setError('Unsupported image format. Please choose a JPG, JPEG, PNG, or WEBP image.');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setError('Image is too large (max 15 MB). Please choose a smaller image.');
+      return;
+    }
     if (queryPreviewUrl) {
       URL.revokeObjectURL(queryPreviewUrl);
     }

@@ -13,7 +13,7 @@ class AdminVisualSearchController extends Controller
     public function search(Request $request, VisualSearchService $visualSearch): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'image' => ['nullable', 'file', 'image', 'max:8192'],
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
             'imageBase64' => ['nullable', 'string'],
         ]);
 
