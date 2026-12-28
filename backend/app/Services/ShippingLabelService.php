@@ -156,9 +156,11 @@ class ShippingLabelService
         $itemRowsHtml = '';
         foreach ($data['items'] as $item) {
             $itemRowsHtml .= '<tr>'
-                .'<td class="item-name"><strong>'.$e($item['name']).'</strong> <span class="muted">('.$e($item['size']).' / '.$e($item['colour']).')</span></td>'
+                .'<td class="item-name"><strong>'.$e($item['name']).'</strong><br/><span class="muted">SKU: '.$e($item['sku']).' · '.$e($item['category']).'</span></td>'
+                .'<td class="center">'.$e($item['size']).'<br/><span class="muted">'.$e($item['colour']).'</span></td>'
                 .'<td class="center">'.$e($item['quantity']).'</td>'
-                .'<td class="right">'.$inr((float) $item['lineTotal']).'</td>'
+                .'<td class="right">'.$inr((float) $item['sellingPrice']).'</td>'
+                .'<td class="right"><strong>'.$inr((float) $item['lineTotal']).'</strong></td>'
                 .'</tr>';
         }
 
@@ -167,11 +169,11 @@ class ShippingLabelService
             : '';
 
         $landmarkHtml = $customer['landmark'] !== ''
-            ? '<div class="addr-line">Landmark: '.$e($customer['landmark']).'</div>'
+            ? '<div class="addr-line" style="margin-top: 3px;">Landmark: '.$e($customer['landmark']).'</div>'
             : '';
 
         $discountRowHtml = (float) $invoice['discount'] > 0
-            ? '<span>Discount: -'.$inr((float) $invoice['discount']).'</span> · '
+            ? '<tr><td>Discount</td><td class="right">-'.$inr((float) $invoice['discount']).'</td></tr>'
             : '';
 
         return <<<HTML
@@ -181,135 +183,162 @@ class ShippingLabelService
 <meta charset="utf-8" />
 <title>Shipping Label - {$e($order['orderNumber'])}</title>
 <style>
-  @page { size: A4 portrait; margin: 10mm; }
+  @page { size: A4 portrait; margin: 12mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: DejaVu Sans, Arial, Helvetica, sans-serif; color: #111111; background: #FFFFFF; font-size: 9px; line-height: 1.32; }
-  .label-sheet { width: 100%; border: 1.6px solid #111111; background: #FFFFFF; page-break-inside: avoid; }
-  .section { border-bottom: 1px solid #111111; padding: 7px 10px; }
+  body { font-family: DejaVu Sans, Arial, Helvetica, sans-serif; color: #111111; background: #FFFFFF; font-size: 10.5px; line-height: 1.42; }
+  .label-sheet { width: 100%; border: 2px solid #111111; background: #FFFFFF; page-break-inside: avoid; }
+  .section { border-bottom: 1.2px solid #111111; padding: 14px 16px; }
   .section:last-child { border-bottom: none; }
   .tbl { display: table; width: 100%; table-layout: fixed; }
   .cell { display: table-cell; vertical-align: top; }
   .cell-mid { display: table-cell; vertical-align: middle; }
-  .logo-img { width: 28px; height: 28px; border-radius: 4px; vertical-align: middle; }
-  .brand-title { font-size: 13.5px; font-weight: 700; letter-spacing: 1.4px; color: #111111; }
-  .brand-sub { font-size: 7.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #444444; }
+  .logo-img { width: 42px; height: 42px; border-radius: 6px; vertical-align: middle; }
+  .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 1.8px; color: #111111; }
+  .brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #444444; margin-top: 2px; }
   .order-id-box { text-align: right; }
-  .order-id { font-size: 11px; font-weight: 700; color: #111111; }
-  .meta-line { font-size: 8px; color: #333333; margin-top: 1px; }
-  .sec-label { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #444444; margin-bottom: 3px; }
-  .recipient-col { width: 58%; padding-right: 10px; border-right: 1px solid #111111; }
-  .tracking-col { width: 42%; padding-left: 10px; vertical-align: middle; }
-  .cust-name { font-size: 11.5px; font-weight: 700; color: #000000; margin-bottom: 2px; }
-  .cust-phone { font-size: 9.5px; font-weight: 700; color: #111111; margin-bottom: 3px; }
-  .addr-line { font-size: 9px; color: #111111; word-wrap: break-word; overflow-wrap: break-word; }
-  .pay-row { margin-bottom: 6px; text-align: center; }
-  .pay-badge { display: inline-block; border: 1.3px solid #111111; padding: 2.5px 8px; font-size: 8.5px; font-weight: 700; letter-spacing: 0.4px; }
-  .codes-tbl { display: table; width: 100%; table-layout: fixed; }
-  .barcode-cell { display: table-cell; width: 68%; vertical-align: middle; padding-right: 6px; text-align: center; }
+  .order-id { font-size: 14px; font-weight: 700; color: #111111; }
+  .meta-line { font-size: 9.5px; color: #333333; margin-top: 3px; }
+  .sec-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #444444; margin-bottom: 6px; border-bottom: 0.8px solid #DDDDDD; padding-bottom: 3px; }
+  .recipient-col { width: 60%; padding-right: 16px; border-right: 1.2px solid #111111; }
+  .status-col { width: 40%; padding-left: 16px; }
+  .cust-name { font-size: 15px; font-weight: 700; color: #000000; margin-bottom: 4px; }
+  .cust-phone { font-size: 11.5px; font-weight: 700; color: #111111; margin-bottom: 6px; }
+  .addr-line { font-size: 11px; color: #111111; line-height: 1.48; word-wrap: break-word; overflow-wrap: break-word; }
+  .addr-city { font-size: 11.5px; font-weight: 700; color: #000000; margin-top: 4px; }
+  .pay-badge { display: inline-block; border: 1.6px solid #111111; padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .info-row { font-size: 10px; color: #222222; margin-top: 4px; }
+  .sender-col { width: 44%; padding-right: 16px; border-right: 1.2px solid #111111; }
+  .tracking-col { width: 56%; padding-left: 16px; vertical-align: middle; }
+  .codes-tbl { display: table; width: 100%; table-layout: fixed; margin-top: 4px; }
+  .barcode-cell { display: table-cell; width: 68%; vertical-align: middle; padding-right: 10px; text-align: center; }
   .qr-cell { display: table-cell; width: 32%; vertical-align: middle; text-align: center; }
-  .barcode-img { width: 100%; height: 34px; display: block; }
-  .qr-img { width: 58px; height: 58px; display: inline-block; }
-  .muted { font-size: 7.5px; color: #444444; }
-  .sender-col { width: 40%; padding-right: 10px; border-right: 1px solid #111111; }
-  .order-col { width: 60%; padding-left: 10px; }
-  table.items { width: 100%; border-collapse: collapse; }
-  table.items th { border-bottom: 1px solid #111111; font-size: 7.5px; text-align: left; padding: 2px 3px; text-transform: uppercase; color: #333333; }
-  table.items td { border-bottom: 0.5px solid #DDDDDD; padding: 2.5px 3px; font-size: 8.5px; vertical-align: top; }
+  .barcode-img { width: 100%; height: 52px; display: block; }
+  .qr-img { width: 84px; height: 84px; display: inline-block; }
+  .code-text { font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px; color: #111111; margin-top: 4px; }
+  .muted { font-size: 8.5px; color: #555555; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  table.items th { border-bottom: 1.2px solid #111111; font-size: 8.5px; text-align: left; padding: 6px 6px; text-transform: uppercase; letter-spacing: 0.5px; color: #333333; background: #F7F7F7; }
+  table.items td { border-bottom: 0.8px solid #E2E2E2; padding: 8px 6px; font-size: 10px; vertical-align: top; }
   .item-name { word-wrap: break-word; overflow-wrap: break-word; }
   .center { text-align: center; }
   .right { text-align: right; }
-  .totals-bar { margin-top: 5px; padding-top: 4px; border-top: 1px solid #111111; display: table; width: 100%; }
-  .totals-left { display: table-cell; font-size: 8px; color: #333333; vertical-align: middle; }
-  .totals-right { display: table-cell; text-align: right; font-size: 10px; font-weight: 700; color: #000000; vertical-align: middle; }
-  .cut-hint { margin-top: 8px; border-top: 1px dashed #BBBBBB; padding-top: 3px; text-align: center; font-size: 7.5px; color: #777777; }
+  .inv-table { width: 100%; border-collapse: collapse; }
+  .inv-table td { padding: 4px 0; font-size: 10.5px; color: #222222; }
+  .inv-total td { border-top: 1.5px solid #111111; padding-top: 8px; margin-top: 4px; font-size: 13px; font-weight: 700; color: #000000; }
+  .footer-note { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #BBBBBB; font-size: 9px; color: #555555; text-align: center; }
 </style>
 </head>
 <body>
   <div class="label-sheet">
-    <!-- 1. Header: V2 BOUTIQUE branding & Order ID -->
+    <!-- 1. Branding & Order ID -->
     <div class="section">
       <div class="tbl">
         <div class="cell-mid" style="width: 55%;">
           <div class="tbl">
-            <div class="cell-mid" style="width: 34px;">{$logoHtml}</div>
-            <div class="cell-mid" style="padding-left: 6px;">
+            <div class="cell-mid" style="width: 48px;">{$logoHtml}</div>
+            <div class="cell-mid" style="padding-left: 8px;">
               <div class="brand-title">V2 BOUTIQUE</div>
-              <div class="brand-sub">Shipping Label &amp; Order Invoice</div>
+              <div class="brand-sub">Official Courier Shipping Label &amp; Invoice</div>
             </div>
           </div>
         </div>
         <div class="cell-mid order-id-box" style="width: 45%;">
           <div class="order-id">Order: {$e($order['orderNumber'])}</div>
-          <div class="meta-line">Invoice: <strong>{$e($label['invoiceNumber'])}</strong> · Date: {$e($order['orderDateFormatted'])}</div>
-          <div class="meta-line">Est. Delivery: <strong>{$e($order['estimatedDeliveryFormatted'])}</strong></div>
+          <div class="meta-line">Invoice: <strong>{$e($label['invoiceNumber'])}</strong></div>
+          <div class="meta-line">Order Date: {$e($order['orderDateFormatted'])}</div>
         </div>
       </div>
     </div>
 
-    <!-- 2. Recipient Details (Prominent) + Payment & Barcode/QR -->
+    <!-- 2. Recipient Details + Payment & Shipping Status -->
     <div class="section">
       <div class="tbl">
         <div class="cell recipient-col">
-          <div class="sec-label">Deliver To (Recipient)</div>
+          <div class="sec-label">Deliver To (Recipient Details)</div>
           <div class="cust-name">{$e($customer['name'])}</div>
           <div class="cust-phone">Phone: {$e($customer['phone'])}</div>
           <div class="addr-line">{$e($customer['address'])}</div>
-          <div class="addr-line"><strong>{$e($customer['city'])}, {$e($customer['state'])} - {$e($customer['pinCode'])}</strong></div>
+          <div class="addr-city">{$e($customer['city'])}, {$e($customer['state'])} - {$e($customer['pinCode'])}</div>
           {$landmarkHtml}
         </div>
-        <div class="cell tracking-col">
-          <div class="pay-row">
-            <span class="pay-badge">{$e($order['paymentMethod'])} · {$e($order['paymentStatus'])}</span>
-          </div>
-          <div class="codes-tbl">
-            <div class="barcode-cell">
-              <img src="{$label['barcodeDataUri']}" alt="Barcode" class="barcode-img" />
-              <div class="muted" style="margin-top: 2px;">{$e($label['labelCode'])}</div>
-            </div>
-            <div class="qr-cell">
-              <img src="{$label['qrDataUri']}" alt="QR Code" class="qr-img" />
-            </div>
-          </div>
+        <div class="cell status-col">
+          <div class="sec-label">Payment &amp; Shipping Status</div>
+          <div><span class="pay-badge">{$e($order['paymentMethod'])} · {$e($order['paymentStatus'])}</span></div>
+          <div class="info-row">Shipping Status: <strong>{$e(strtoupper($order['orderStatus']))}</strong></div>
+          <div class="info-row">Est. Delivery: <strong>{$e($order['estimatedDeliveryFormatted'])}</strong></div>
+          <div class="info-row">Total Items: <strong>{$e($invoice['totalQuantity'])}</strong></div>
         </div>
       </div>
     </div>
 
-    <!-- 3. Sender Details + 4. Order Details & Invoice Summary -->
+    <!-- 3. Sender Details + Barcode / QR Code -->
     <div class="section">
       <div class="tbl">
         <div class="cell sender-col">
           <div class="sec-label">From / Return Address</div>
-          <div class="addr-line"><strong>V2 BOUTIQUE</strong> · Seller: <strong>{$e($seller['name'])}</strong></div>
-          <div class="addr-line" style="margin-top: 2px;">{$e($seller['businessAddress'])}</div>
-          <div class="addr-line" style="margin-top: 2px;">Contact: <strong>{$e($seller['contactNumber'])}</strong></div>
+          <div class="addr-line"><strong>V2 BOUTIQUE</strong></div>
+          <div class="info-row">Seller: <strong>{$e($seller['name'])}</strong></div>
+          <div class="addr-line" style="margin-top: 4px; font-size: 10px;">{$e($seller['businessAddress'])}</div>
+          <div class="info-row" style="margin-top: 5px;">Contact: <strong>{$e($seller['contactNumber'])}</strong></div>
         </div>
-        <div class="cell order-col">
-          <div class="sec-label">Order Details ({$e($invoice['totalQuantity'])} Items)</div>
-          <table class="items">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th class="center" style="width: 34px;">Qty</th>
-                <th class="right" style="width: 62px;">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {$itemRowsHtml}
-            </tbody>
-          </table>
-          <div class="totals-bar">
-            <div class="totals-left">
-              Subtotal: {$inr((float) $invoice['grossAmount'])} · {$discountRowHtml}Delivery: {$inr((float) $invoice['deliveryCharge'])}
+        <div class="cell tracking-col">
+          <div class="sec-label">Tracking Barcode &amp; QR Verification</div>
+          <div class="codes-tbl">
+            <div class="barcode-cell">
+              <img src="{$label['barcodeDataUri']}" alt="Barcode" class="barcode-img" />
+              <div class="code-text">{$e($label['labelCode'])}</div>
             </div>
-            <div class="totals-right">
-              Total: {$inr((float) $invoice['finalTotal'])}
+            <div class="qr-cell">
+              <img src="{$label['qrDataUri']}" alt="QR Code" class="qr-img" />
+              <div class="muted" style="margin-top: 2px;">Scan Order</div>
             </div>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- 4. Product Details -->
+    <div class="section">
+      <div class="sec-label">Order &amp; Product Details</div>
+      <table class="items">
+        <thead>
+          <tr>
+            <th>Product / SKU / Category</th>
+            <th class="center" style="width: 85px;">Size / Colour</th>
+            <th class="center" style="width: 45px;">Qty</th>
+            <th class="right" style="width: 75px;">Unit Price</th>
+            <th class="right" style="width: 80px;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {$itemRowsHtml}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 5. Invoice Summary & Footer -->
+    <div class="section">
+      <div class="sec-label">Invoice &amp; Payment Summary</div>
+      <table class="inv-table">
+        <tr>
+          <td>Items Subtotal ({$e($invoice['totalQuantity'])} items)</td>
+          <td class="right">{$inr((float) $invoice['grossAmount'])}</td>
+        </tr>
+        {$discountRowHtml}
+        <tr>
+          <td>Delivery Charge</td>
+          <td class="right">{$inr((float) $invoice['deliveryCharge'])}</td>
+        </tr>
+        <tr class="inv-total">
+          <td>Final Payable / Order Total</td>
+          <td class="right">{$inr((float) $invoice['finalTotal'])}</td>
+        </tr>
+      </table>
+      <div class="footer-note">
+        V2 BOUTIQUE · Seller: {$e($seller['name'])} · Thank you for shopping with us. Please verify package seal upon delivery.
+      </div>
+    </div>
   </div>
-  <div class="cut-hint">Fold / Cut Along Line — V2 BOUTIQUE</div>
 </body>
 </html>
 HTML;
