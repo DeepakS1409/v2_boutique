@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StoreSettingsController;
 use App\Http\Controllers\Api\V1\TrackOrderController;
+use App\Http\Controllers\Api\V1\VisitorAnalyticsController;
 use App\Http\Controllers\Api\V1\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,12 @@ Route::prefix('v1')->group(function () {
             'service' => 'V2 BOUTIQUE API',
             'version' => 'v1',
         ]);
+    });
+
+    // Public Website Visitor Analytics (Anonymous, Rate-Limited)
+    Route::prefix('analytics')->middleware('throttle:analytics-track')->group(function () {
+        Route::post('/track', [VisitorAnalyticsController::class, 'track']);
+        Route::post('/heartbeat', [VisitorAnalyticsController::class, 'heartbeat']);
     });
 
     // Public Catalogue & Order Tracking Endpoints
@@ -89,6 +96,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/shipping-labels/{orderId}', [AdminShippingLabelController::class, 'show']);
             Route::post('/shipping-labels/{orderId}/generate', [AdminShippingLabelController::class, 'generate']);
             Route::get('/shipping-labels/{orderId}/pdf', [AdminShippingLabelController::class, 'pdf']);
+            Route::get('/visitor-analytics', [VisitorAnalyticsController::class, 'dashboard']);
         });
     });
 

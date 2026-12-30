@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { AUTH_EXPIRED_EVENT } from '@/lib/apiClient';
+import { setAdminTrackingExclusion } from '@/services/visitorTrackingService';
 import {
   fetchAdminMe,
   loginAdmin as loginAdminService,
@@ -57,6 +59,19 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       setCheckingAdmin(false);
     }
   }, [user, isConfigured]);
+
+  useEffect(() => {
+    setAdminTrackingExclusion(isAdmin);
+  }, [isAdmin]);
+
+  useEffect(() => {
+    const onExpired = () => {
+      setIsAdmin(false);
+      setVerifiedAdminUser(null);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;

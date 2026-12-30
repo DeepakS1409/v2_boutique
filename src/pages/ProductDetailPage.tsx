@@ -7,6 +7,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useProducts } from '@/hooks/useProducts';
 import { saveBuyNowItem } from '@/utils/buyNowStorage';
+import { trackVisitorPageView } from '@/services/visitorTrackingService';
 import type { ProductItem } from '@/types/product';
 import './ProductDetailPage.css';
 
@@ -57,6 +58,17 @@ export function ProductDetailPage() {
   const [quantity, setQuantity] = useState<number>(1);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [addedNotice, setAddedNotice] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!product) return;
+    trackVisitorPageView({
+      path: `/product/${product.slug}`,
+      pageTitle: product.name,
+      isProductPage: true,
+      productSlug: product.slug,
+      productName: product.name,
+    });
+  }, [product]);
 
   useEffect(() => {
     if (!product) return;
